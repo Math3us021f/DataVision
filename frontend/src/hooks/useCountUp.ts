@@ -15,7 +15,9 @@ export function useCountUp(target: number, durationMs = 700): number {
     const origin = from.current;
     let frame = 0;
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / durationMs);
+      // O horário do quadro (requestAnimationFrame) pode ser um instante ANTES do `start`: sem o Math.max, o primeiro
+      // quadro daria t levemente negativo e o número apareceria negativo por uma fração de segundo.
+      const t = Math.max(0, Math.min(1, (now - start) / durationMs));
       const eased = 1 - Math.pow(1 - t, 3);
       const current = origin + (target - origin) * eased;
       setValue(current);
