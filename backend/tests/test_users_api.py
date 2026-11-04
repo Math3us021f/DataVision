@@ -174,7 +174,7 @@ def test_excluir_a_si_mesmo_ou_inexistente(admin_client, admin):
     assert admin_client.delete("/users/99999999").status_code == 404
 
 
-def test_usuario_com_datasets_so_e_excluido_com_force_e_apaga_os_arquivos(admin_client, fake_minio):
+def test_usuario_com_datasets_so_e_excluido_com_force_e_apaga_os_arquivos(admin_client, fake_minio, django_capture_on_commit_callbacks):
     alvo = make_user("alvo")
     dataset = Dataset.objects.create(owner=alvo, original_name="d.csv", object_key="chave1.csv", format=".csv", size_bytes=10)
     DatasetProfile.objects.create(dataset=dataset, row_count=1, duplicate_row_count=0)
@@ -185,14 +185,15 @@ def test_usuario_com_datasets_so_e_excluido_com_force_e_apaga_os_arquivos(admin_
     assert bloqueado.status_code == 409 and "1 dataset(s)" in bloqueado.json()["detail"]
     assert User.objects.filter(pk=alvo.pk).exists() and Dataset.objects.filter(pk=dataset.pk).exists() and fake_minio == []
 
-    assert admin_client.delete(f"/users/{alvo.pk}?force=true").status_code == 204
+    with django_capture_on_commit_callbacks(execute=True):  # o MinIO só é limpo depois do commit
+        assert admin_client.delete(f"/users/{alvo.pk}?force=true").status_code == 204
     assert not User.objects.filter(pk=alvo.pk).exists() and not Dataset.objects.exists()
     assert not DatasetProfile.objects.exists() and not DatasetColumn.objects.exists() and not Dashboard.objects.exists()
     assert fake_minio == [("bucket-de-teste", "chave1.csv")]  # o arquivo no MinIO foi removido
     assert acoes(details__contains="alvo") == ["delete_user"] and "force_delete_user_datasets" in acoes()
 
 
-def test_falha_no_minio_nao_trava_a_exclusao(admin_client, monkeypatch):
+def test_falha_no_minio_nao_trava_a_exclusao(admin_client, monkeypatch, django_capture_on_commit_callbacks):
     alvo = make_user("alvo")
     Dataset.objects.create(owner=alvo, original_name="d.csv", object_key="chave2.csv", format=".csv", size_bytes=1)
 
@@ -202,7 +203,8 @@ def test_falha_no_minio_nao_trava_a_exclusao(admin_client, monkeypatch):
 
     monkeypatch.setenv("MINIO_BUCKET", "b")
     monkeypatch.setattr("core.storage.get_minio_client", lambda: Quebrado())
-    assert admin_client.delete(f"/users/{alvo.pk}?force=true").status_code == 204  # fica um objeto órfão, não um usuário preso
+    with django_capture_on_commit_callbacks(execute=True):
+        assert admin_client.delete(f"/users/{alvo.pk}?force=true").status_code == 204  # fica um objeto órfão, não um usuário preso
     assert not User.objects.filter(pk=alvo.pk).exists()
 
 

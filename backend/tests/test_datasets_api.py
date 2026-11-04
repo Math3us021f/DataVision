@@ -155,6 +155,14 @@ def test_conteudo_que_nao_bate_com_a_extensao_da_400(cliente, minio, nome, conte
     assert minio.objects == {} and not Dataset.objects.exists()
 
 
+def test_planilha_que_descompacta_demais_e_recusada(cliente, minio, monkeypatch):
+    # "Bomba zip": poucos bytes comprimidos, muitos descompactados. O limite é baixado só para o teste ser rápido.
+    monkeypatch.setattr("datasets.services.MAX_XLSX_UNCOMPRESSED_BYTES", 1_000)
+    resposta = enviar(cliente, "bomba.xlsx", xlsx(pd.DataFrame({"a": range(2000)})))
+    assert resposta.status_code == 400 and "não corresponde ao formato" in resposta.json()["detail"]
+    assert minio.objects == {} and not Dataset.objects.exists()
+
+
 def test_nome_com_caminho_nao_vira_caminho_no_minio(cliente, minio):
     enviar(cliente, "../../etc/passwd.csv")
     (_, chave) = next(iter(minio.objects))
@@ -194,12 +202,13 @@ def test_lista_vazia_para_quem_nao_enviou_nada(cliente):
 # ---------- exclusão ----------
 
 
-def test_excluir_apaga_o_arquivo_o_perfil_as_colunas_e_o_dashboard(cliente, dono, dataset_id, minio):
+def test_excluir_apaga_o_arquivo_o_perfil_as_colunas_e_o_dashboard(cliente, dono, dataset_id, minio, django_capture_on_commit_callbacks):
     cliente.post(f"/datasets/{dataset_id}/profile")
     Dashboard.objects.create(dataset_id=dataset_id, owner=dono, spec={})
     assert minio.objects and DatasetProfile.objects.exists() and DatasetColumnTopValue.objects.exists()
 
-    assert cliente.delete(f"/datasets/{dataset_id}").status_code == 204
+    with django_capture_on_commit_callbacks(execute=True):  # o MinIO só é limpo depois do commit
+        assert cliente.delete(f"/datasets/{dataset_id}").status_code == 204
     assert minio.objects == {} and not Dataset.objects.exists()
     assert not DatasetProfile.objects.exists() and not DatasetColumn.objects.exists()
     assert not DatasetColumnTopValue.objects.exists() and not Dashboard.objects.exists()
@@ -213,13 +222,30 @@ def test_excluir_libera_o_arquivo_da_memoria(cliente, dataset_id):
     assert chave not in dataframe_cache._items
 
 
-def test_falha_no_minio_nao_trava_a_exclusao(cliente, dataset_id, monkeypatch):
+def test_falha_no_minio_nao_trava_a_exclusao(cliente, dataset_id, monkeypatch, django_capture_on_commit_callbacks):
     class Quebrado:
         def remove_object(self, *args):
             raise OSError("MinIO fora do ar")
 
     monkeypatch.setattr("core.storage.get_minio_client", lambda: Quebrado())
-    assert cliente.delete(f"/datasets/{dataset_id}").status_code == 204 and not Dataset.objects.exists()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert cliente.delete(f"/datasets/{dataset_id}").status_code == 204
+    assert not Dataset.objects.exists()
+
+
+def test_transacao_desfeita_nao_apaga_o_arquivo_no_minio(dataset_id, minio, django_capture_on_commit_callbacks):
+    from django.db import transaction
+
+    from datasets.services import delete_dataset
+
+    with django_capture_on_commit_callbacks(execute=True):
+        try:
+            with transaction.atomic():
+                delete_dataset(Dataset.objects.get(pk=dataset_id))
+                raise RuntimeError("falha depois de apagar")  # a transação de quem chamou é desfeita
+        except RuntimeError:
+            pass
+    assert Dataset.objects.filter(pk=dataset_id).exists() and minio.objects  # o arquivo continua lá
 
 
 @pytest.mark.parametrize("metodo, sufixo", [("delete", ""), ("post", "/profile"), ("get", "/profile"), ("get", "/sample")])

@@ -8,6 +8,7 @@ import io
 import logging
 import os
 import uuid
+import zipfile
 
 import pandas as pd
 from django.db import transaction
@@ -25,9 +26,20 @@ MAX_UPLOAD_BYTES = 10_000_000  # 10 MB
 SAMPLE_ROWS = 20
 
 
+MAX_XLSX_UNCOMPRESSED_BYTES = 100_000_000  # 100 MB já descompactado
+
+
 def _is_valid_xlsx(content: bytes) -> bool:
     # .xlsx é, por baixo dos panos, um arquivo ZIP — todo ZIP começa com essa assinatura de bytes.
-    return content[:4] == b"PK\x03\x04"
+    if content[:4] != b"PK\x03\x04":
+        return False
+    # "Bomba zip": um ZIP pequeno pode virar gigabytes ao ser aberto e esgotar a memória do servidor no perfilamento.
+    # Soma o tamanho descompactado declarado de cada parte; o zipfile (usado pelo openpyxl) não lê além do declarado.
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            return sum(info.file_size for info in archive.infolist()) <= MAX_XLSX_UNCOMPRESSED_BYTES
+    except zipfile.BadZipFile:
+        return False
 
 
 def _is_valid_csv(content: bytes) -> bool:
@@ -76,16 +88,24 @@ def save_uploaded_dataset(user, filename: str, size: int, read_content) -> dict:
 
 
 def delete_dataset(dataset: Dataset) -> None:
-    """Apaga o dataset por completo: o arquivo no MinIO e as linhas no banco (o perfil, as colunas, os valores
-    frequentes e o dashboard vão junto, em cascata). Usada pelo próprio dono e pela exclusão forçada de um usuário."""
-    dataframe_cache.evict(dataset.object_key)  # libera a memória do arquivo apagado
+    """Apaga o dataset por completo: as linhas no banco (o perfil, as colunas, os valores frequentes e o dashboard
+    vão junto, em cascata) e o arquivo no MinIO. Usada pelo próprio dono e pela exclusão forçada de um usuário.
+
+    Ordem: o banco primeiro, o MinIO só DEPOIS do commit. Apagar no MinIO não tem volta; se fosse antes e a transação
+    de quem chama desse erro, o banco voltaria atrás e o dataset ficaria apontando para um arquivo que não existe."""
+    object_key = dataset.object_key
+    dataframe_cache.evict(object_key)  # libera a memória do arquivo apagado
+    dataset.delete()
+    transaction.on_commit(lambda: _remove_from_minio(object_key))  # fora de transação, roda na hora
+
+
+def _remove_from_minio(object_key: str) -> None:
     try:
-        storage.get_minio_client().remove_object(os.environ["MINIO_BUCKET"], dataset.object_key)
+        storage.get_minio_client().remove_object(os.environ["MINIO_BUCKET"], object_key)
     except Exception as exc:
         # Não travamos a exclusão por causa do MinIO: preferimos um objeto órfão (que pode ser limpo depois) a deixar a
         # pessoa presa para sempre.
-        logger.warning("Falha ao remover objeto do MinIO: object_key=%s erro=%s", dataset.object_key, type(exc).__name__)
-    dataset.delete()
+        logger.warning("Falha ao remover objeto do MinIO: object_key=%s erro=%s", object_key, type(exc).__name__)
 
 
 def list_datasets_for_user(user) -> list[dict]:
