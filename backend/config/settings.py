@@ -63,7 +63,9 @@ def _database_from_url(url: str) -> dict:
         "PASSWORD": unquote(parsed.password or ""),
         "HOST": parsed.hostname or "",
         "PORT": parsed.port or 5432,
-        "CONN_MAX_AGE": 60,  # reaproveita a conexão entre requisições (o FastAPI abria uma nova a cada uma)
+        # Reaproveita a conexão entre requisições (o FastAPI abria uma nova a cada uma). Só em produção (gunicorn, threads
+        # fixas): o runserver cria uma thread por requisição e cada uma deixaria uma conexão aberta, esgotando o Postgres.
+        "CONN_MAX_AGE": 60 if PRODUCTION else 0,
         # O usuário da aplicação não pode criar bancos (de propósito): o banco de teste já existe (db-init) e é reaproveitado.
         "TEST": {"NAME": f"{parsed.path.lstrip('/')}_test"},
     }
