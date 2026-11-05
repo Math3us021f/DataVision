@@ -12,7 +12,7 @@ import zipfile
 
 import pandas as pd
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Sum
 from ninja.errors import HttpError
 
 from analytics.runtime import dataframe_cache
@@ -23,6 +23,8 @@ from datasets.profiling import load_dataframe, profile_dataframe
 logger = logging.getLogger("datavision")
 
 MAX_UPLOAD_BYTES = 10_000_000  # 10 MB
+MAX_DATASETS_PER_USER = 50
+MAX_BYTES_PER_USER = 200_000_000  # 200 MB somados
 SAMPLE_ROWS = 20
 
 
@@ -73,6 +75,12 @@ def save_uploaded_dataset(user, filename: str, size: int, read_content) -> dict:
     if size > MAX_UPLOAD_BYTES:
         raise HttpError(413, "Arquivo grande demais")
 
+    # shortcut: dois envios simultâneos do mesmo usuário podem passar juntos e ultrapassar a cota por um arquivo; travar
+    # a linha do usuário se isso virar problema.
+    mine = Dataset.objects.filter(owner=user)
+    if mine.count() >= MAX_DATASETS_PER_USER or (mine.aggregate(Sum("size_bytes"))["size_bytes__sum"] or 0) + size > MAX_BYTES_PER_USER:
+        raise HttpError(409, "Limite de datasets atingido. Exclua algum para enviar outro.")
+
     content = read_content()
     if not ALLOWED_FORMATS[extension](content):
         raise HttpError(400, "O conteúdo do arquivo não corresponde ao formato declarado pela extensão")
@@ -82,7 +90,11 @@ def save_uploaded_dataset(user, filename: str, size: int, read_content) -> dict:
     object_key = f"{uuid.uuid4().hex}{extension}"
     storage.get_minio_client().put_object(os.environ["MINIO_BUCKET"], object_key, io.BytesIO(content), length=len(content))
 
-    dataset = Dataset.objects.create(owner=user, original_name=filename, object_key=object_key, format=extension, size_bytes=len(content))
+    try:
+        dataset = Dataset.objects.create(owner=user, original_name=filename, object_key=object_key, format=extension, size_bytes=len(content))
+    except Exception:
+        _remove_from_minio(object_key)  # sem a linha no banco o arquivo ficaria órfão para sempre
+        raise
     logger.info("Dataset enviado: id=%s owner_id=%s original_name=%r size_bytes=%s", dataset.pk, user.pk, filename, len(content))
     return {"id": dataset.pk, "original_name": dataset.original_name, "format": dataset.format, "size_bytes": dataset.size_bytes}
 

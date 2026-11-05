@@ -170,6 +170,23 @@ def test_consulta_que_estoura_o_prazo_responde_504_e_devolve_a_vaga(logged_clien
     assert runtime._slots._value == runtime.MAX_CONCURRENT_QUERIES
 
 
+def test_consulta_que_estoura_o_prazo_ainda_na_fila_nao_chega_a_rodar(logged_client, dataset_id, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    executor = ThreadPoolExecutor(max_workers=1)
+    monkeypatch.setattr(analytics_router, "_executor", executor)
+    monkeypatch.setattr(runtime, "QUERY_TIMEOUT_SECONDS", 0.2)
+    liberar = threading.Event()
+    executor.submit(liberar.wait)  # ocupa a única thread: a consulta fica esperando na fila
+    chamadas = []
+    monkeypatch.setattr(analytics_router, "run_query", lambda *a: chamadas.append(1))
+
+    assert logged_client.post(f"/datasets/{dataset_id}/query", json=BODY).status_code == 504
+    liberar.set()
+    executor.shutdown(wait=True)
+    assert chamadas == []  # sem o cancelamento, o Pandas rodaria para um cliente que já foi embora
+
+
 def test_sem_vaga_a_consulta_responde_503(logged_client, dataset_id, monkeypatch):
     ocupado = threading.BoundedSemaphore(1)
     ocupado.acquire()

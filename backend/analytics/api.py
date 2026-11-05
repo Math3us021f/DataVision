@@ -77,6 +77,7 @@ def query_dataset(request, dataset_id: int, spec: QuerySpec):
     try:
         return future.result(timeout=runtime.QUERY_TIMEOUT_SECONDS)
     except FutureTimeout as exc:
+        future.cancel()  # ainda na fila: não roda (ninguém espera mais pelo resultado); se já começou, segue até o fim
         raise HttpError(504, "A consulta demorou demais. Tente um filtro que reduza os dados.") from exc
     except runtime.QueryBusyError as exc:
         raise HttpError(503, "O servidor está ocupado com outras consultas. Tente de novo em instantes.") from exc

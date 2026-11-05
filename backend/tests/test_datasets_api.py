@@ -163,6 +163,31 @@ def test_planilha_que_descompacta_demais_e_recusada(cliente, minio, monkeypatch)
     assert minio.objects == {} and not Dataset.objects.exists()
 
 
+def test_cota_de_quantidade_recusa_o_envio_seguinte(cliente, minio, monkeypatch):
+    monkeypatch.setattr("datasets.services.MAX_DATASETS_PER_USER", 1)
+    assert enviar(cliente, "a.csv").status_code == 201
+    resposta = enviar(cliente, "b.csv")
+    assert resposta.status_code == 409 and "Limite de datasets" in resposta.json()["detail"]
+    assert len(minio.objects) == 1 and Dataset.objects.count() == 1
+
+
+def test_cota_de_bytes_conta_o_que_ja_foi_enviado_e_nao_afeta_outro_usuario(cliente, minio, monkeypatch):
+    monkeypatch.setattr("datasets.services.MAX_BYTES_PER_USER", len(CSV) + 1)
+    assert enviar(cliente, "a.csv").status_code == 201
+    assert enviar(cliente, "b.csv").status_code == 409
+    assert enviar(logged_client(make_user("outro")), "c.csv").status_code == 201  # a cota é por usuário
+
+
+def test_falha_ao_gravar_no_banco_nao_deixa_arquivo_orfao_no_minio(cliente, minio, monkeypatch):
+    def quebrar(*args, **kwargs):
+        raise RuntimeError("banco fora do ar")
+
+    monkeypatch.setattr(Dataset.objects, "create", quebrar)
+    with pytest.raises(RuntimeError):
+        enviar(cliente, "a.csv")
+    assert minio.objects == {}
+
+
 def test_nome_com_caminho_nao_vira_caminho_no_minio(cliente, minio):
     enviar(cliente, "../../etc/passwd.csv")
     (_, chave) = next(iter(minio.objects))

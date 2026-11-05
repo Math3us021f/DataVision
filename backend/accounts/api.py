@@ -74,7 +74,8 @@ def login(request, data: LoginIn):
     """Quem não tem e-mail cadastrado entra só com a senha; quem tem recebe um código por e-mail e conclui em
     `POST /login/verify` (ainda sem sessão até lá)."""
     key = rate_limit_key(request, data.username)
-    if is_locked_out(key):
+    ip = key[0]
+    if is_locked_out(key, ip):
         logger.warning("Login bloqueado por excesso de tentativas: username=%r", data.username)
         raise HttpError(429, "Muitas tentativas de login. Aguarde um minuto e tente novamente.")
 
@@ -84,14 +85,14 @@ def login(request, data: LoginIn):
     if not _password_matches(user, data.password):
         if user is not None:
             record_login(user, False, request)
-        register_failed_attempt(key)
+        register_failed_attempt(key, ip)
         logger.warning("Login falhou para username=%r", data.username)
         raise invalid
 
     if not user.is_active:
         # Mesma mensagem genérica do caso de senha errada: não revelamos que a conta existe, mas está desativada.
         record_login(user, False, request)
-        register_failed_attempt(key)
+        register_failed_attempt(key, ip)
         logger.warning("Login negado (conta inativa) para username=%r", data.username)
         raise invalid
 

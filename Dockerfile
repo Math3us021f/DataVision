@@ -43,5 +43,7 @@ USER app
 EXPOSE 8000
 
 # Um processo com várias threads: o limite de tentativas de login e o das consultas vivem na memória do processo.
-# Ao subir: migrações, administrador inicial e bucket do MinIO (todos idempotentes), depois o gunicorn.
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py ensure_admin && python manage.py ensure_bucket && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 1 --threads 8 --timeout 30 --control-socket /tmp/gunicorn.ctl"]
+# Ao subir: migrações, limpeza das sessões vencidas, administrador inicial e bucket do MinIO (todos idempotentes),
+# depois o gunicorn. shortcut: a limpeza só roda quando o contêiner (re)inicia; se ele ficar meses de pé, agendar
+# `python manage.py clearsessions` (cron do host ou `docker compose exec`).
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py clearsessions && python manage.py ensure_admin && python manage.py ensure_bucket && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 1 --threads 8 --timeout 30 --control-socket /tmp/gunicorn.ctl"]
