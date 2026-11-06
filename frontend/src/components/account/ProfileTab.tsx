@@ -156,7 +156,7 @@ export function ProfileTab({ onSaved }: { onSaved: () => void }) {
           )}
         </Card>
 
-        <Card className="p-5">
+        <Card className="flex-1 p-5">
           <CardHeader className="items-center">
             <CardTitle>Seu uso</CardTitle>
             <Link to="/datasets" className="text-xs font-medium text-muted underline-offset-4 hover:text-accent hover:underline">

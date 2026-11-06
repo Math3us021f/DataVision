@@ -17,7 +17,7 @@ export function QueryChart({ spec, result, className }: { spec: QuerySpec; resul
   const c = useChartColors();
 
   const option = useMemo<EChartsCoreOption>(() => {
-    const palette = [c.accent, c.success, "#d9a441", "#5a8fd9", "#e2584a", "#9b7fd1"];
+    const palette = [c.accent, "#22b8cf", "#f5a524", "#ec5b9a", c.success, "#5a8fd9"];
     const tooltip = {
       backgroundColor: c.surface,
       borderColor: c.border,

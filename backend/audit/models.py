@@ -17,6 +17,7 @@ class AuditLog(models.Model):
         REVOKE_OTHER_SESSIONS = "revoke_other_sessions", "Encerramento de outras sessões"
         CHANGE_OWN_EMAIL = "change_own_email", "Troca do próprio e-mail"
         ADMIN_CHANGE_EMAIL = "admin_change_email", "E-mail alterado por administrador"
+        REMOVE_OWN_EMAIL = "remove_own_email", "Verificação em duas etapas desativada"
 
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="audit_actions")
     action = models.CharField(max_length=50, choices=Action.choices)

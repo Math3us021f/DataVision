@@ -147,3 +147,24 @@ def confirm_email_change(user: User, code: str) -> dict:
         log_action(user, AuditLog.Action.CHANGE_OWN_EMAIL, target=user, details=f"{before} → {mask_email(new_email)}")
     logger.info("E-mail alterado pelo próprio usuário: user_id=%s", user.pk)
     return {"email_masked": mask_email(new_email)}
+
+
+def remove_own_email(user: User, current_password: str) -> None:
+    """Desativa a verificação em duas etapas: sem e-mail cadastrado, o login pede só a senha."""
+    limit_key = ("remover-email", user.username)
+    if is_locked_out(limit_key):
+        raise HttpError(429, "Muitas tentativas. Aguarde um minuto.")
+    if not check_password(current_password, user.password):
+        register_failed_attempt(limit_key)
+        logger.warning("Remoção de e-mail recusada (senha incorreta): user_id=%s", user.pk)
+        raise HttpError(400, "Senha atual incorreta.")
+    if not user.email:
+        raise HttpError(400, "Você não tem e-mail cadastrado.")
+
+    with transaction.atomic():
+        before = mask_email(user.email)
+        user.email = None
+        user.save(update_fields=["email"])
+        user.email_codes.all().delete()  # códigos pendentes eram para o e-mail antigo
+        log_action(user, AuditLog.Action.REMOVE_OWN_EMAIL, target=user, details=before)
+    logger.info("E-mail removido pelo próprio usuário: user_id=%s", user.pk)

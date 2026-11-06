@@ -23,6 +23,7 @@ const ACTION_LABELS: Record<string, string> = {
   revoke_other_sessions: "Encerramento de outras sessões",
   change_own_email: "Troca do próprio e-mail",
   admin_change_email: "E-mail alterado por administrador",
+  remove_own_email: "Verificação em duas etapas desativada",
 };
 
 export default function Audit() {

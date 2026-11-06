@@ -104,7 +104,7 @@ export function Sidebar({
         )}
       >
         <div className={cn("mb-5 flex items-center gap-3 px-1", collapsed && "lg:flex-col lg:gap-2")}>
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-white shadow-[0_6px_20px_rgb(255_90_31/0.35)]">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-[#c084fc] text-white shadow-[0_6px_20px_rgb(109_74_255/0.35)]">
             <ChartNoAxesColumn className="size-5" />
           </span>
           <span className={cn("text-[15px] font-semibold tracking-tight", collapsed && "lg:hidden")}>DataVision</span>

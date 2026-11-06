@@ -26,37 +26,37 @@
 }
 
 :root {
-  --background: #f7f6f3;
+  --background: #f6f5fc;
   --surface: #ffffff;
-  --surface-2: #eeede8;
-  --border: #e4e2da;
-  --foreground: #1c1c1c;
-  --muted: #6b6b66;
-  --subtle: #8a8a84;
-  --accent: #ff5a1f;
-  --accent-strong: #b23d12;
-  --accent-soft: rgb(255 90 31 / 0.1);
-  --success: #4c7a3d;
-  --warning: #a6760f;
-  --danger: #b3362c;
-  --shadow: 0 1px 2px rgb(28 28 28 / 0.05), 0 6px 20px rgb(28 28 28 / 0.05);
+  --surface-2: #eeecf8;
+  --border: #e2dff1;
+  --foreground: #1a1730;
+  --muted: #646085;
+  --subtle: #8480a3;
+  --accent: #6d4aff;
+  --accent-strong: #5a34e6;
+  --accent-soft: rgb(109 74 255 / 0.1);
+  --success: #17835a;
+  --warning: #b36b00;
+  --danger: #d03a52;
+  --shadow: 0 1px 2px rgb(26 23 48 / 0.05), 0 8px 24px rgb(109 74 255 / 0.07);
   color-scheme: light;
 }
 
 .dark {
-  --background: #15130f;
-  --surface: #1c1a16;
-  --surface-2: #252219;
-  --border: #2e2a22;
-  --foreground: #f2f0ea;
-  --muted: #a8a295;
-  --subtle: #726c5c;
-  --accent: #ff5a1f;
-  --accent-strong: #ff8f5c;
-  --accent-soft: rgb(255 90 31 / 0.15);
-  --success: #6fa85c;
-  --warning: #d9a441;
-  --danger: #e2584a;
+  --background: #0f0e1a;
+  --surface: #171627;
+  --surface-2: #201f35;
+  --border: #2b2944;
+  --foreground: #ecebf8;
+  --muted: #a3a0bd;
+  --subtle: #716e8d;
+  --accent: #7a5af8;
+  --accent-strong: #b4a2ff;
+  --accent-soft: rgb(122 90 248 / 0.18);
+  --success: #4cc38a;
+  --warning: #e5a93d;
+  --danger: #f0647a;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
   color-scheme: dark;
 }
@@ -70,8 +70,8 @@ body,
 body {
   margin: 0;
   background:
-    radial-gradient(900px 420px at 12% -8%, rgb(255 90 31 / 0.07), transparent 60%),
-    radial-gradient(700px 360px at 108% 108%, rgb(111 168 92 / 0.05), transparent 60%),
+    radial-gradient(900px 420px at 12% -8%, rgb(109 74 255 / 0.09), transparent 60%),
+    radial-gradient(700px 360px at 108% 108%, rgb(34 184 207 / 0.06), transparent 60%),
     var(--background);
   background-attachment: fixed;
   color: var(--foreground);

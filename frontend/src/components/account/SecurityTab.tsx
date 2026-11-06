@@ -1,4 +1,4 @@
-import { Check, Eye, EyeOff, LogOut, X } from "lucide-react";
+import { Check, Eye, EyeOff, KeyRound, LogOut, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { EmailCard } from "@/components/account/EmailCard";
@@ -69,6 +69,7 @@ export function SecurityTab({ emailMasked, onEmailChanged }: { emailMasked: stri
   const [confirm, setConfirm] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openPassword, setOpenPassword] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [revoking, setRevoking] = useState(false);
 
@@ -79,6 +80,14 @@ export function SecurityTab({ emailMasked, onEmailChanged }: { emailMasked: stri
   const matches = next.length > 0 && next === confirm;
   const valid = current.length > 0 && longEnough && bytesOk && differs && matches;
 
+  function closePassword() {
+    setCurrent("");
+    setNext("");
+    setConfirm("");
+    setError(null);
+    setOpenPassword(false);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
@@ -86,9 +95,7 @@ export function SecurityTab({ emailMasked, onEmailChanged }: { emailMasked: stri
     try {
       await api("/me/password", { method: "PUT", body: JSON.stringify({ current_password: current, new_password: next }) });
       toast("Senha alterada. Suas outras sessões foram encerradas.");
-      setCurrent("");
-      setNext("");
-      setConfirm("");
+      closePassword();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível alterar a senha.");
     } finally {
@@ -110,11 +117,42 @@ export function SecurityTab({ emailMasked, onEmailChanged }: { emailMasked: stri
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-12">
-      <Card className="p-5 lg:col-span-7">
-        <CardTitle>Trocar senha</CardTitle>
-        <CardSubtitle>Ao trocar, suas outras sessões abertas (outros navegadores ou computadores) são encerradas.</CardSubtitle>
+    <div className="flex max-w-2xl flex-col gap-4">
+      <div
+        id="security-status"
+        className={cn(
+          "flex items-start gap-3 rounded-card border px-4 py-3 text-sm",
+          emailMasked ? "border-success/40 bg-success/10" : "border-warning/40 bg-warning/10",
+        )}
+      >
+        {emailMasked ? <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" /> : <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warning" />}
+        <p>
+          {emailMasked
+            ? "Sua conta está protegida: o login pede a senha e um código enviado ao seu e-mail."
+            : "Sua conta está protegida só pela senha. Ative a verificação em duas etapas no cartão abaixo para pedir também um código por e-mail."}
+        </p>
+      </div>
 
+      <EmailCard emailMasked={emailMasked} onChanged={onEmailChanged} />
+
+      <Card className="p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+            <KeyRound className="size-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <CardTitle>Trocar senha</CardTitle>
+            <CardSubtitle>Ao trocar, suas outras sessões abertas (outros navegadores ou computadores) são encerradas.</CardSubtitle>
+          </div>
+        </div>
+
+        {!openPassword && (
+          <button type="button" id="password-open" onClick={() => setOpenPassword(true)} className={cn(buttonStyles({ variant: "secondary", size: "sm" }), "mt-4")}>
+            Alterar senha
+          </button>
+        )}
+
+        {openPassword && (
         <form onSubmit={submit} className="mt-5 space-y-4">
           <PasswordField id="current-password" label="Senha atual" value={current} onChange={setCurrent} autoComplete="current-password" />
           <PasswordField id="new-password" label="Nova senha" value={next} onChange={setNext} autoComplete="new-password" />
@@ -145,25 +183,27 @@ export function SecurityTab({ emailMasked, onEmailChanged }: { emailMasked: stri
             </p>
           )}
 
-          <button type="submit" id="password-submit" disabled={!valid || saving} className={buttonStyles({ variant: "primary" })}>
-            {saving ? "Salvando…" : "Salvar nova senha"}
-          </button>
+          <div className="flex gap-2">
+            <button type="submit" id="password-submit" disabled={!valid || saving} className={buttonStyles({ variant: "primary" })}>
+              {saving ? "Salvando…" : "Salvar nova senha"}
+            </button>
+            <button type="button" id="password-cancel" onClick={closePassword} className={buttonStyles({ variant: "secondary" })}>
+              Cancelar
+            </button>
+          </div>
         </form>
+        )}
       </Card>
 
-      <div className="flex flex-col gap-4 lg:col-span-5">
-        <EmailCard emailMasked={emailMasked} onChanged={onEmailChanged} />
-
-        <Card className="h-fit p-5">
-          <CardTitle>Sessões</CardTitle>
-          <CardSubtitle>
-            Se você entrou em um computador que não é seu, ou suspeita de algo estranho, encerre todas as outras sessões. Esta continua aberta.
-          </CardSubtitle>
-          <button type="button" id="revoke-others" onClick={() => setConfirmRevoke(true)} className={cn(buttonStyles({ variant: "secondary" }), "mt-4")}>
-            <LogOut className="size-4" /> Encerrar outras sessões
-          </button>
-        </Card>
-      </div>
+      <Card className="p-5">
+        <CardTitle>Sessões</CardTitle>
+        <CardSubtitle>
+          Se você entrou em um computador que não é seu, ou suspeita de algo estranho, encerre todas as outras sessões. Esta continua aberta.
+        </CardSubtitle>
+        <button type="button" id="revoke-others" onClick={() => setConfirmRevoke(true)} className={cn(buttonStyles({ variant: "secondary" }), "mt-4")}>
+          <LogOut className="size-4" /> Encerrar outras sessões
+        </button>
+      </Card>
 
       <ConfirmDialog
         open={confirmRevoke}

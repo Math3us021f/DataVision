@@ -89,7 +89,7 @@ def test_salvar_nome_e_cor_atualiza_menu_cabecalho_e_saudacao_e_persiste(account
 
     # limpar volta ao usuário de login
     page.get_by_label("Nome de exibição").fill("")
-    page.get_by_role("radio", name="Laranja").click()
+    page.get_by_role("radio", name="Padrão").click()
     page.get_by_role("button", name="Salvar alterações").click()
     expect(page.locator("#sidebar-user-name")).to_have_text(username)
 
@@ -117,6 +117,7 @@ def test_campo_de_nome_limita_a_60_caracteres(account):
 def test_medidor_de_forca_e_requisitos_da_senha(account):
     _, page, _ = account
     page.get_by_role("tab", name="Segurança").click()
+    page.locator("#password-open").click()
     nova = page.locator("#new-password")
     botao = page.get_by_role("button", name="Salvar nova senha")
 
@@ -146,6 +147,7 @@ def test_medidor_de_forca_e_requisitos_da_senha(account):
 def test_mostrar_e_ocultar_senha(account):
     _, page, _ = account
     page.get_by_role("tab", name="Segurança").click()
+    page.locator("#password-open").click()
     campo = page.locator("#new-password")
     expect(campo).to_have_attribute("type", "password")
     page.get_by_role("button", name="Mostrar nova senha").click()
@@ -155,6 +157,7 @@ def test_mostrar_e_ocultar_senha(account):
 def test_trocar_senha_com_senha_atual_errada_mostra_erro_e_com_certa_funciona(account, browser, base_url):
     context, page, username = account
     page.get_by_role("tab", name="Segurança").click()
+    page.locator("#password-open").click()
 
     page.locator("#current-password").fill("senha-errada-123")
     page.locator("#new-password").fill("NovaSenhaForte123!")
@@ -165,7 +168,7 @@ def test_trocar_senha_com_senha_atual_errada_mostra_erro_e_com_certa_funciona(ac
     page.locator("#current-password").fill(PASSWORD)
     page.get_by_role("button", name="Salvar nova senha").click()
     expect(page.get_by_text("Senha alterada. Suas outras sessões foram encerradas.")).to_be_visible()
-    expect(page.locator("#current-password")).to_have_value("")  # campos limpos
+    expect(page.locator("#current-password")).to_have_count(0)  # formulário fecha e os campos são limpos
 
     assert page.context.request.get("/me").ok  # esta sessão continua válida (cookie novo)
     novo = browser.new_context(base_url=base_url)

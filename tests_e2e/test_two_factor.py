@@ -239,6 +239,35 @@ def test_pessoa_cadastra_o_proprio_email_confirmando_o_codigo_e_depois_o_login_e
     expect(fresh.locator("#stat-datasets")).to_be_visible()
 
 
+def test_pessoa_desativa_a_verificacao_com_a_senha_e_o_login_volta_a_pedir_so_a_senha(logged_in_admin, browser, base_url, fresh):
+    email = unique_email()
+    username = create_user(logged_in_admin, email)
+    password_step(fresh, username)
+    fresh.locator("#code").fill(wait_for_code(email))
+    fresh.locator("#code-submit").click()
+    expect(fresh.locator("#stat-datasets")).to_be_visible()
+
+    fresh.goto("/app/account?aba=seguranca")
+    expect(fresh.locator("#security-status")).to_contain_text("protegida: o login pede a senha e um código")
+    fresh.locator("#email-disable-open").click()
+    fresh.locator("#email-disable-password").fill("senha-errada-1")
+    fresh.locator("#email-disable-confirm").click()
+    expect(fresh.locator("#email-error")).to_contain_text("Senha atual incorreta")
+
+    fresh.locator("#email-disable-password").fill(PASSWORD)
+    fresh.locator("#email-disable-confirm").click()
+    expect(fresh.get_by_text("Verificação em duas etapas desativada.")).to_be_visible()
+    expect(fresh.locator("#email-current")).to_contain_text("Nenhum e-mail cadastrado")
+    expect(fresh.locator("#security-status")).to_contain_text("protegida só pela senha")
+
+    outro = browser.new_context(base_url=base_url)
+    try:
+        resposta = outro.request.post("/login", data={"username": username, "password": PASSWORD})
+        assert resposta.ok and resposta.json().get("status") != "2fa_required"
+    finally:
+        outro.close()
+
+
 def test_lembrete_pode_ser_dispensado_e_nao_aparece_a_quem_tem_email(logged_in_admin, browser, base_url):
     sem = create_user(logged_in_admin)
     com = create_user(logged_in_admin, unique_email())

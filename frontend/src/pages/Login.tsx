@@ -119,7 +119,7 @@ export default function Login() {
     <main className="grid min-h-full place-items-center p-4">
       <Card className="w-full max-w-sm p-7">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-accent text-white shadow-[0_6px_20px_rgb(255_90_31/0.35)]">
+          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-[#c084fc] text-white shadow-[0_6px_20px_rgb(109_74_255/0.35)]">
             <ChartNoAxesColumn className="size-5" />
           </span>
           <h1 className="text-xl font-semibold tracking-tight">DataVision</h1>

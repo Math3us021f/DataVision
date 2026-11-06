@@ -14,7 +14,7 @@ export const AVATAR_STYLES: Record<AvatarColor, string> = {
 };
 
 export const AVATAR_LABELS: Record<AvatarColor, string> = {
-  orange: "Laranja",
+  orange: "Padrão",
   green: "Verde",
   blue: "Azul",
   violet: "Violeta",

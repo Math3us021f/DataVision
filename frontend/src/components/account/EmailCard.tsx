@@ -8,9 +8,9 @@ import { Field } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 
-type Step = "view" | "form" | "code";
+type Step = "view" | "form" | "code" | "disable";
 
-/** E-mail de verificação da própria conta: trocar exige a senha atual e um código enviado ao endereço NOVO. */
+/** Verificação em duas etapas = e-mail cadastrado. Ativar/trocar exige a senha atual e um código enviado ao endereço NOVO; desativar exige só a senha. */
 export function EmailCard({ emailMasked, onChanged }: { emailMasked: string | null; onChanged: () => void }) {
   const toast = useToast();
   const [step, setStep] = useState<Step>("view");
@@ -56,6 +56,22 @@ export function EmailCard({ emailMasked, onChanged }: { emailMasked: string | nu
     }
   }
 
+  async function disable(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/me/email/remove", { method: "POST", body: JSON.stringify({ current_password: password }) });
+      toast("Verificação em duas etapas desativada. O login pedirá só a senha.");
+      reset();
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível desativar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function confirm(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -79,9 +95,9 @@ export function EmailCard({ emailMasked, onChanged }: { emailMasked: string | nu
           <Mail className="size-[18px]" />
         </span>
         <div className="min-w-0">
-          <CardTitle>E-mail de verificação</CardTitle>
+          <CardTitle>Verificação em duas etapas</CardTitle>
           <CardSubtitle>
-            Quem tem e-mail cadastrado recebe um código a cada login. O endereço é usado só para isso e aparece sempre mascarado.
+            Com um e-mail cadastrado, você recebe um código a cada login. O endereço é usado só para isso e aparece sempre mascarado.
           </CardSubtitle>
         </div>
       </div>
@@ -91,10 +107,39 @@ export function EmailCard({ emailMasked, onChanged }: { emailMasked: string | nu
           <p id="email-current" className={emailMasked ? "text-sm font-medium" : "text-sm text-muted"}>
             {emailMasked ?? "Nenhum e-mail cadastrado — o login pede só a senha."}
           </p>
-          <button type="button" id="email-open" onClick={() => setStep("form")} className={buttonStyles({ variant: "secondary", size: "sm" })}>
-            {emailMasked ? "Alterar e-mail" : "Cadastrar e-mail"}
-          </button>
+          <div className="flex gap-2">
+            {emailMasked && (
+              <button type="button" id="email-disable-open" onClick={() => setStep("disable")} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+                Desativar
+              </button>
+            )}
+            <button type="button" id="email-open" onClick={() => setStep("form")} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+              {emailMasked ? "Alterar e-mail" : "Cadastrar e-mail"}
+            </button>
+          </div>
         </div>
+      )}
+
+      {step === "disable" && (
+        <form onSubmit={disable} className="mt-4 flex flex-col gap-3">
+          <p className="text-sm text-muted">Sem a verificação, qualquer pessoa com a sua senha consegue entrar. Confirme com a senha atual.</p>
+          <Field label="Senha atual" htmlFor="email-disable-password">
+            <Input id="email-disable-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />
+          </Field>
+          {error && (
+            <p id="email-error" role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
+              {error}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={reset} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+              Cancelar
+            </button>
+            <button type="submit" id="email-disable-confirm" disabled={busy || !password} className={buttonStyles({ variant: "primary", size: "sm" })}>
+              Desativar verificação
+            </button>
+          </div>
+        </form>
       )}
 
       {step === "form" && (

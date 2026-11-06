@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 
 ROTAS = [
     ("get", "/me/profile"), ("put", "/me/profile"), ("get", "/me/logins"), ("post", "/me/sessions/revoke-others"),
-    ("put", "/me/password"), ("post", "/me/email/request"), ("post", "/me/email/confirm"),
+    ("put", "/me/password"), ("post", "/me/email/request"), ("post", "/me/email/confirm"), ("post", "/me/email/remove"),
     ("get", "/me/notifications"), ("post", "/me/notifications/read"),
 ]
 
@@ -233,3 +233,21 @@ def test_notificacoes_guardam_no_maximo_100_e_listam_20(common, common_client):
         create_notification(common, "k", f"aviso {i}")
     corpo = common_client.get("/me/notifications").json()
     assert corpo["unread"] == 100 and len(corpo["items"]) == 20 and corpo["items"][0]["message"] == "aviso 104"
+
+
+def test_remover_email_pede_senha_apaga_codigos_audita_e_o_login_passa_a_pedir_so_a_senha(outbox):
+    pessoa = make_user("p", email="atual@exemplo.com")
+    cliente = logged_client(pessoa)
+    cliente.post("/me/email/request", json={"email": "novo@exemplo.com", "current_password": PASSWORD})  # deixa um código pendente
+
+    assert cliente.post("/me/email/remove", json={"current_password": "errada-123"}).status_code == 400
+    assert User.objects.get(pk=pessoa.pk).email == "atual@exemplo.com"
+
+    assert cliente.post("/me/email/remove", json={"current_password": PASSWORD}).status_code == 204
+    assert User.objects.get(pk=pessoa.pk).email is None and not pessoa.email_codes.exists()
+    assert cliente.get("/me").json()["email_masked"] is None  # a sessão continua aberta
+    registro = AuditLog.objects.get(action="remove_own_email")
+    assert registro.actor == pessoa and registro.details == "a***@exemplo.com"
+
+    assert ApiClient().post("/login", json={"username": "p", "password": PASSWORD}).json().get("status") != "2fa_required"
+    assert cliente.post("/me/email/remove", json={"current_password": PASSWORD}).status_code == 400  # já não há e-mail

@@ -75,6 +75,12 @@ class EmailChangeIn(Schema):
     current_password: str
 
 
+class PasswordIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str
+
+
 class CodeIn(Schema):
     model_config = ConfigDict(extra="forbid")
 
@@ -130,6 +136,12 @@ def request_email_change(request, data: EmailChangeIn):
 @router.post("/me/email/confirm", auth=session_auth, summary="Confirma a troca do e-mail com o código")
 def confirm_email_change(request, data: CodeIn):
     return account.confirm_email_change(request.auth, data.code)
+
+
+@router.post("/me/email/remove", auth=session_auth, response={204: None}, summary="Remove o e-mail (desativa a verificação em duas etapas)")
+def remove_own_email(request, data: PasswordIn):
+    account.remove_own_email(request.auth, data.current_password)
+    return Status(204, None)
 
 
 @router.get("/me/notifications", auth=session_auth, response=NotificationsOut, summary="Avisos do sistema para a conta")
