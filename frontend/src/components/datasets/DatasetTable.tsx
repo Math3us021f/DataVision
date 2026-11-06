@@ -1,34 +1,60 @@
-import { ChartColumn, ChevronLeft, ChevronRight, FileSpreadsheet, FileText, LayoutDashboard, Search, Trash2 } from "lucide-react";
+import { ChartColumn, ChevronLeft, ChevronRight, Download, Eye, FileSpreadsheet, FileText, LayoutDashboard, Pencil, Search, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { SmartLink } from "@/components/SmartLink";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardHeader, CardSubtitle, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatBytes, fullDate, relativeTime } from "@/lib/utils";
 import type { Dataset } from "@/types";
 
 const PAGE_SIZE = 8;
 
+type SortKey = "recent" | "name" | "size";
+const SORTS: Record<SortKey, (a: Dataset, b: Dataset) => number> = {
+  recent: (a, b) => b.id - a.id,
+  name: (a, b) => a.original_name.localeCompare(b.original_name, "pt-BR", { sensitivity: "base" }),
+  size: (a, b) => b.size_bytes - a.size_bytes,
+};
+
 export function DatasetTable({
   datasets,
   loading,
   onProfile,
   onDelete,
+  onEdit,
+  onPreview,
+  onToggleFavorite,
 }: {
   datasets: Dataset[] | null;
   loading: boolean;
   onProfile: (d: Dataset) => void;
   onDelete: (d: Dataset) => void;
+  onEdit: (d: Dataset) => void;
+  onPreview: (d: Dataset) => void;
+  onToggleFavorite: (d: Dataset) => void;
 }) {
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SortKey>("recent");
+  const [format, setFormat] = useState("");
+  const [status, setStatus] = useState("");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return (datasets ?? []).filter((d) => d.original_name.toLowerCase().includes(term));
-  }, [datasets, search]);
+    return (datasets ?? [])
+      .filter(
+        (d) =>
+          (d.original_name.toLowerCase().includes(term) || d.description.toLowerCase().includes(term)) &&
+          (!format || d.format === format) &&
+          (!status || d.profiled === (status === "profiled")) &&
+          (!onlyFavorites || d.is_favorite),
+      )
+      .sort(SORTS[sort]);
+  }, [datasets, search, sort, format, status, onlyFavorites]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pages);
@@ -51,12 +77,45 @@ export function DatasetTable({
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Buscar por nome"
+            placeholder="Buscar por nome ou descrição"
             aria-label="Buscar por nome"
             className="h-9 w-full rounded-lg border border-border bg-background pr-3 pl-9 text-sm placeholder:text-subtle focus-visible:outline-2 focus-visible:outline-accent"
           />
         </label>
       </CardHeader>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filtros e ordenação">
+        <div className="w-40">
+          <Select aria-label="Ordenar por" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            <option value="recent">Mais recentes</option>
+            <option value="name">Nome (A–Z)</option>
+            <option value="size">Maior tamanho</option>
+          </Select>
+        </div>
+        <div className="w-32">
+          <Select aria-label="Filtrar por formato" value={format} onChange={(e) => { setFormat(e.target.value); setPage(1); }}>
+            <option value="">Todos os tipos</option>
+            <option value=".csv">CSV</option>
+            <option value=".xlsx">Excel</option>
+          </Select>
+        </div>
+        <div className="w-36">
+          <Select aria-label="Filtrar por perfil" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+            <option value="">Qualquer perfil</option>
+            <option value="profiled">Perfilados</option>
+            <option value="pending">Pendentes</option>
+          </Select>
+        </div>
+        <button
+          type="button"
+          id="filter-favorites"
+          aria-pressed={onlyFavorites}
+          onClick={() => { setOnlyFavorites((v) => !v); setPage(1); }}
+          className={cn(buttonStyles({ variant: "secondary", size: "sm" }), "h-9", onlyFavorites && "border-accent text-accent")}
+        >
+          <Star className={cn("size-3.5", onlyFavorites && "fill-current")} /> Favoritos
+        </button>
+      </div>
 
       <div className="scroll-thin -mx-1 mt-3 overflow-x-auto px-1">
         <table id="datasets-table" className="w-full min-w-[640px] text-sm">
@@ -84,6 +143,16 @@ export function DatasetTable({
                 <tr key={d.id} data-dataset-id={d.id} className="group border-t border-border transition-colors hover:bg-surface-2/60">
                   <td className="max-w-[320px] py-2.5 pr-3">
                     <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        aria-pressed={d.is_favorite}
+                        aria-label={d.is_favorite ? `Remover ${d.original_name} dos favoritos` : `Favoritar ${d.original_name}`}
+                        title={d.is_favorite ? "Remover dos favoritos" : "Favoritar"}
+                        onClick={() => onToggleFavorite(d)}
+                        className={cn("grid size-7 shrink-0 place-items-center rounded-md transition-colors hover:bg-surface-2", d.is_favorite ? "text-warning" : "text-subtle hover:text-foreground")}
+                      >
+                        <Star className={cn("size-4", d.is_favorite && "fill-current")} />
+                      </button>
                       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
                         <Icon className="size-4" />
                       </span>
@@ -91,7 +160,10 @@ export function DatasetTable({
                         <p className="truncate font-medium" title={d.original_name}>
                           {d.original_name}
                         </p>
-                        <p className="text-xs text-subtle">{d.format.replace(".", "").toUpperCase()}</p>
+                        <p className="truncate text-xs text-subtle" title={d.description || undefined}>
+                          {d.format.replace(".", "").toUpperCase()}
+                          {d.description && ` · ${d.description}`}
+                        </p>
                       </div>
                     </div>
                   </td>
@@ -110,6 +182,33 @@ export function DatasetTable({
                       <SmartLink href={`/app/datasets/${d.id}/dashboard`} className={buttonStyles({ variant: "secondary", size: "sm" })}>
                         <LayoutDashboard className="size-3.5" /> Dashboard
                       </SmartLink>
+                      <button
+                        type="button"
+                        onClick={() => onPreview(d)}
+                        aria-label={`Visualizar ${d.original_name}`}
+                        title="Visualizar linhas"
+                        className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                      >
+                        <Eye className="size-4" />
+                      </button>
+                      <a
+                        href={`/datasets/${d.id}/download`}
+                        download
+                        aria-label={`Baixar ${d.original_name}`}
+                        title="Baixar o arquivo original"
+                        className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                      >
+                        <Download className="size-4" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => onEdit(d)}
+                        aria-label={`Editar ${d.original_name}`}
+                        title="Renomear ou descrever"
+                        className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                      >
+                        <Pencil className="size-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => onDelete(d)}
@@ -131,7 +230,7 @@ export function DatasetTable({
           <div className="py-10 text-center" role="status">
             <p className="text-sm font-semibold">{total === 0 ? "Nenhum dataset enviado" : "Nenhum resultado"}</p>
             <p className="mt-1 text-sm text-muted">
-              {total === 0 ? "Envie um arquivo CSV ou Excel acima para começar." : "Tente outro termo de busca."}
+              {total === 0 ? "Envie um arquivo CSV ou Excel acima para começar." : "Tente outro termo de busca ou limpe os filtros."}
             </p>
           </div>
         )}

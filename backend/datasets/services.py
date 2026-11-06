@@ -13,9 +13,10 @@ import zipfile
 import pandas as pd
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Sum
+from django.utils.http import content_disposition_header
 from ninja.errors import HttpError
 
-from analytics.runtime import dataframe_cache
+from analytics.runtime import dataframe_cache, load_dataframe_cached
 from core import storage
 from datasets.models import Dataset, DatasetColumn, DatasetColumnTopValue, DatasetProfile
 from datasets.profiling import load_dataframe, profile_dataframe
@@ -26,6 +27,10 @@ MAX_UPLOAD_BYTES = 10_000_000  # 10 MB
 MAX_DATASETS_PER_USER = 50
 MAX_BYTES_PER_USER = 200_000_000  # 200 MB somados
 SAMPLE_ROWS = 20
+MAX_ROWS_PER_PAGE = 100
+MAX_NAME_LENGTH = 255
+MAX_DESCRIPTION_LENGTH = 500
+CONTENT_TYPES = {".csv": "text/csv; charset=utf-8", ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 
 
 MAX_XLSX_UNCOMPRESSED_BYTES = 100_000_000  # 100 MB já descompactado
@@ -124,7 +129,10 @@ def list_datasets_for_user(user) -> list[dict]:
     has_profile = DatasetProfile.objects.filter(dataset=OuterRef("pk"))
     rows = Dataset.objects.filter(owner=user).annotate(profiled=Exists(has_profile)).order_by("-id")
     return [
-        {"id": d.pk, "original_name": d.original_name, "format": d.format, "size_bytes": d.size_bytes, "created_at": d.created_at, "profiled": d.profiled}
+        {
+            "id": d.pk, "original_name": d.original_name, "format": d.format, "size_bytes": d.size_bytes,
+            "created_at": d.created_at, "profiled": d.profiled, "description": d.description, "is_favorite": d.is_favorite,
+        }
         for d in rows
     ]
 
@@ -230,4 +238,70 @@ def get_dataset_sample(dataset: Dataset) -> dict:
         "rows": [[_cell_to_str(v) for v in row] for row in sample.itertuples(index=False, name=None)],
         "total_rows": len(df),
         "sample_size": len(sample),
+    }
+
+
+def update_dataset(dataset: Dataset, name: str | None, description: str | None, is_favorite: bool | None) -> dict:
+    """Renomeia, descreve e/ou favorita. O nome só muda o que se vê (e o nome do download): o arquivo no MinIO tem
+    sempre o object_key gerado pelo servidor."""
+    fields = []
+    if name is not None:
+        name = name.strip()
+        if not name or len(name) > MAX_NAME_LENGTH:
+            raise HttpError(400, f"O nome precisa ter de 1 a {MAX_NAME_LENGTH} caracteres.")
+        dataset.original_name = name
+        fields.append("original_name")
+    if description is not None:
+        description = description.strip()
+        if len(description) > MAX_DESCRIPTION_LENGTH:
+            raise HttpError(400, f"A descrição pode ter até {MAX_DESCRIPTION_LENGTH} caracteres.")
+        dataset.description = description
+        fields.append("description")
+    if is_favorite is not None:
+        dataset.is_favorite = is_favorite
+        fields.append("is_favorite")
+    if fields:
+        dataset.save(update_fields=fields)
+    return {
+        "id": dataset.pk, "original_name": dataset.original_name, "format": dataset.format, "size_bytes": dataset.size_bytes,
+        "created_at": dataset.created_at, "profiled": DatasetProfile.objects.filter(dataset=dataset).exists(),
+        "description": dataset.description, "is_favorite": dataset.is_favorite,
+    }
+
+
+def read_original(dataset: Dataset) -> tuple[bytes, str, str]:
+    """(conteúdo, tipo, cabeçalho Content-Disposition) do arquivo original. Cabe na memória: o upload é limitado a 10 MB."""
+    response = storage.get_minio_client().get_object(os.environ["MINIO_BUCKET"], dataset.object_key)
+    try:
+        content = response.read()
+    finally:
+        response.close()
+        response.release_conn()
+    name = dataset.original_name
+    filename = name if name.lower().endswith(dataset.format) else name + dataset.format
+    return content, CONTENT_TYPES[dataset.format], content_disposition_header(True, filename)
+
+
+def get_dataset_rows(dataset: Dataset, offset: int, limit: int, sort_by: str | None, descending: bool) -> dict:
+    """Uma página do arquivo inteiro, opcionalmente ordenada por uma coluna (a ordenação vale para todas as linhas)."""
+    df = load_dataframe_cached(dataset.object_key, dataset.format)
+    columns = [str(c) for c in df.columns]
+    if sort_by is not None:
+        if sort_by not in columns:
+            raise HttpError(400, "Coluna inexistente.")
+        series = df.iloc[:, columns.index(sort_by)]
+        try:
+            order = series.sort_values(ascending=not descending, kind="stable", na_position="last").index
+        except TypeError:  # coluna com tipos misturados: compara como texto
+            order = series.astype(str).sort_values(ascending=not descending, kind="stable").index
+        df = df.loc[order]
+    offset = max(0, offset)
+    limit = max(1, min(limit, MAX_ROWS_PER_PAGE))
+    page = df.iloc[offset : offset + limit]
+    return {
+        "columns": columns,
+        "rows": [[_cell_to_str(v) for v in row] for row in page.itertuples(index=False, name=None)],
+        "total_rows": len(df),
+        "offset": offset,
+        "limit": limit,
     }

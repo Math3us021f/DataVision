@@ -67,6 +67,16 @@ export interface Dataset {
   size_bytes: number;
   created_at: string | null;
   profiled: boolean;
+  description: string;
+  is_favorite: boolean;
+}
+
+export interface DatasetRows {
+  columns: string[];
+  rows: (string | null)[][];
+  total_rows: number;
+  offset: number;
+  limit: number;
 }
 
 export interface TopValue {

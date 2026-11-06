@@ -137,6 +137,26 @@ curl -s -i -b cookies.txt -X DELETE http://localhost:8000/datasets/ID_DO_DATASET
 
 - Esperado: `204`. Apaga o arquivo no MinIO, o perfilamento e o registro. Dataset de outro usuário ou inexistente → `404`.
 
+## Editar, baixar e visualizar um dataset (dono do dataset)
+
+```bash
+# renomear, descrever e/ou favoritar (qualquer combinação; só o que vier muda)
+curl -s -b cookies.txt -X PATCH http://localhost:8000/datasets/ID_DO_DATASET -H "Content-Type: application/json" -H "X-CSRFToken: $TOKEN"   -d '{"name":"Vendas Q3","description":"versao corrigida","is_favorite":true}'
+# → 200 com o dataset atualizado. Nome vazio ou com mais de 255 caracteres: 400 {"detail":"O nome precisa ter de 1 a 255 caracteres."}
+#   Campo desconhecido: 422. Dataset de outra pessoa: 404.
+
+# baixar o arquivo original (cabeçalhos: Content-Type text/csv e Content-Disposition: attachment; filename="...")
+curl -s -b cookies.txt -o original.csv http://localhost:8000/datasets/ID_DO_DATASET/download
+# sem login: 401
+
+# linhas do arquivo inteiro, paginadas (limit máx. 100) e ordenadas por uma coluna (desc=true para decrescente)
+curl -s -b cookies.txt "http://localhost:8000/datasets/ID_DO_DATASET/rows?sort_by=valor&desc=true&limit=2&offset=0"
+# → {"columns":["nome","valor"],"rows":[["Bruno","30"],["Carla","20"]],"total_rows":3,"offset":0,"limit":2}
+# coluna inexistente: 400 {"detail":"Coluna inexistente."}
+```
+
+> No Git Bash do Windows, evite acentos dentro do `-d '...'` do `curl`: o terminal pode mandar a codificação errada e a API responde "Cannot parse request body". No navegador isso não acontece.
+
 ## Redefinir senha de outro usuário (só admin)
 
 ```bash

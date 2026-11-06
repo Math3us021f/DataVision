@@ -13,6 +13,8 @@ class Dataset(models.Model):
     format = models.CharField(max_length=10)  # ".csv" ou ".xlsx"
     size_bytes = models.PositiveIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
+    description = models.TextField(blank=True, default="")
+    is_favorite = models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return self.original_name

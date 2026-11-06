@@ -88,7 +88,7 @@ def dataset_id(cliente):
 # ---------- login e CSRF ----------
 
 
-@pytest.mark.parametrize("metodo, caminho", [("get", "/datasets"), ("post", "/datasets/upload"), ("delete", "/datasets/1"), ("post", "/datasets/1/profile"), ("get", "/datasets/1/profile"), ("get", "/datasets/1/sample")])
+@pytest.mark.parametrize("metodo, caminho", [("get", "/datasets"), ("post", "/datasets/upload"), ("delete", "/datasets/1"), ("post", "/datasets/1/profile"), ("get", "/datasets/1/profile"), ("get", "/datasets/1/sample"), ("patch", "/datasets/1"), ("get", "/datasets/1/download"), ("get", "/datasets/1/rows")])
 def test_anonimo_recebe_401(metodo, caminho):
     assert getattr(ApiClient(), metodo)(caminho).status_code == 401
 
@@ -106,7 +106,7 @@ def test_upload_e_exclusao_exigem_o_token_csrf(dono, minio):
 def test_upload_guarda_o_arquivo_no_minio_com_nome_gerado_pelo_servidor(cliente, dono, minio):
     resposta = enviar(cliente, "meu arquivo.csv")
     assert resposta.status_code == 201
-    assert resposta.json() == {"id": resposta.json()["id"], "original_name": "meu arquivo.csv", "format": ".csv", "size_bytes": len(CSV), "created_at": None, "profiled": False}
+    assert resposta.json() == {"id": resposta.json()["id"], "original_name": "meu arquivo.csv", "format": ".csv", "size_bytes": len(CSV), "created_at": None, "profiled": False, "description": "", "is_favorite": False}
     (bucket, chave), conteudo = next(iter(minio.objects.items()))
     assert bucket == "bucket-de-teste" and re.fullmatch(r"[0-9a-f]{32}\.csv", chave) and conteudo == CSV  # nunca o nome do usuário
     assert Dataset.objects.get().owner == dono
@@ -372,3 +372,62 @@ def test_amostra_de_planilha(cliente):
     identificador = enviar(cliente, "p.xlsx", xlsx(pd.DataFrame({"a": [1, 2]}))).json()["id"]
     amostra = cliente.get(f"/datasets/{identificador}/sample").json()
     assert amostra["columns"] == ["a"] and amostra["rows"] == [["1"], ["2"]] and amostra["total_rows"] == 2
+
+
+# ---------- renomear, descrever, favoritar ----------
+
+
+def test_editar_nome_descricao_e_favorito_aparece_na_listagem(cliente, dataset_id):
+    resposta = cliente.patch(f"/datasets/{dataset_id}", json={"name": "  Vendas Q3  ", "description": "versão corrigida", "is_favorite": True})
+    assert resposta.status_code == 200
+    assert (resposta.json()["original_name"], resposta.json()["description"], resposta.json()["is_favorite"]) == ("Vendas Q3", "versão corrigida", True)
+    item = cliente.get("/datasets").json()[0]
+    assert (item["original_name"], item["description"], item["is_favorite"]) == ("Vendas Q3", "versão corrigida", True)
+    assert cliente.patch(f"/datasets/{dataset_id}", json={"is_favorite": False}).json()["original_name"] == "Vendas Q3"  # só o que veio muda
+
+
+@pytest.mark.parametrize("corpo", [{"name": "   "}, {"name": "x" * 256}, {"description": "x" * 501}])
+def test_editar_recusa_nome_vazio_e_textos_longos(cliente, dataset_id, corpo):
+    assert cliente.patch(f"/datasets/{dataset_id}", json=corpo).status_code == 400
+    assert cliente.get("/datasets").json()[0]["original_name"] == "vendas.csv"
+
+
+def test_editar_recusa_campos_desconhecidos_e_dataset_de_outra_pessoa(cliente, dataset_id):
+    assert cliente.patch(f"/datasets/{dataset_id}", json={"format": ".xlsx"}).status_code == 422
+    outro = logged_client(make_user("outro"))
+    assert outro.patch(f"/datasets/{dataset_id}", json={"name": "meu"}).status_code == 404
+
+
+# ---------- baixar o original ----------
+
+
+def test_download_devolve_o_arquivo_original_com_nome_e_tipo(cliente, dataset_id):
+    cliente.patch(f"/datasets/{dataset_id}", json={"name": "Relatório"})
+    resposta = cliente.get(f"/datasets/{dataset_id}/download")
+    assert resposta.status_code == 200 and resposta.content == CSV
+    assert resposta["Content-Type"].startswith("text/csv")
+    assert resposta["Content-Disposition"].startswith("attachment;") and ".csv" in resposta["Content-Disposition"]
+
+
+def test_download_de_dataset_de_outra_pessoa_da_404(cliente, dataset_id):
+    assert logged_client(make_user("outro")).get(f"/datasets/{dataset_id}/download").status_code == 404
+
+
+# ---------- linhas paginadas e ordenáveis ----------
+
+
+def test_rows_pagina_e_ordena_o_arquivo_inteiro(cliente, dataset_id):
+    primeira = cliente.get(f"/datasets/{dataset_id}/rows", {"limit": 2}).json()
+    assert primeira["columns"] == ["cidade", "valor", "data"] and primeira["total_rows"] == 6 and len(primeira["rows"]) == 2
+    assert primeira["rows"][0] == ["SP", "10", "2026-01-10"]
+
+    ordenada = cliente.get(f"/datasets/{dataset_id}/rows", {"sort_by": "valor", "desc": "true", "limit": 2}).json()
+    assert [r[1] for r in ordenada["rows"]] == ["100", "20"]  # a ordenação vale para todas as linhas, não só a página
+    segunda = cliente.get(f"/datasets/{dataset_id}/rows", {"sort_by": "valor", "desc": "true", "limit": 2, "offset": 2}).json()
+    assert [r[1] for r in segunda["rows"]] == ["15", "10"]
+
+
+def test_rows_limita_a_pagina_e_recusa_coluna_inexistente(cliente, dataset_id):
+    assert cliente.get(f"/datasets/{dataset_id}/rows", {"limit": 5000}).json()["limit"] == 100
+    assert cliente.get(f"/datasets/{dataset_id}/rows", {"sort_by": "nao_existe"}).status_code == 400
+    assert logged_client(make_user("outro")).get(f"/datasets/{dataset_id}/rows").status_code == 404

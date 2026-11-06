@@ -2,6 +2,8 @@ import { ChartColumn, Database, Files } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { DataPreview } from "@/components/datasets/DataPreview";
+import { EditDatasetDialog } from "@/components/datasets/EditDatasetDialog";
 import { DatasetTable } from "@/components/datasets/DatasetTable";
 import { ProfileDrawer } from "@/components/datasets/ProfileDrawer";
 import { UploadZone } from "@/components/datasets/UploadZone";
@@ -20,12 +22,23 @@ export default function Datasets() {
 
   const [profiling, setProfiling] = useState<Dataset | null>(null);
   const [deleting, setDeleting] = useState<Dataset | null>(null);
+  const [editing, setEditing] = useState<Dataset | null>(null);
+  const [previewing, setPreviewing] = useState<Dataset | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
     list.reload();
     summary.reload();
   }, [list, summary]);
+
+  async function toggleFavorite(dataset: Dataset) {
+    try {
+      await api(`/datasets/${dataset.id}`, { method: "PATCH", body: JSON.stringify({ is_favorite: !dataset.is_favorite }) });
+      list.reload();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Não foi possível favoritar.", "error");
+    }
+  }
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -76,9 +89,19 @@ export default function Datasets() {
           <p className="mt-1 text-muted">{list.error}</p>
         </div>
       ) : (
-        <DatasetTable datasets={list.data} loading={list.loading} onProfile={setProfiling} onDelete={setDeleting} />
+        <DatasetTable
+          datasets={list.data}
+          loading={list.loading}
+          onProfile={setProfiling}
+          onDelete={setDeleting}
+          onEdit={setEditing}
+          onPreview={setPreviewing}
+          onToggleFavorite={toggleFavorite}
+        />
       )}
 
+      <EditDatasetDialog dataset={editing} onClose={() => setEditing(null)} onSaved={list.reload} />
+      <DataPreview dataset={previewing} onClose={() => setPreviewing(null)} />
       <ProfileDrawer dataset={profiling} onClose={() => setProfiling(null)} onProfiled={refresh} />
 
       <ConfirmDialog

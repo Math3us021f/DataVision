@@ -3,7 +3,9 @@
 import logging
 from datetime import datetime
 
+from django.http import HttpResponse
 from ninja import File, Router, Schema, Status, UploadedFile
+from pydantic import ConfigDict
 
 from accounts.auth import SessionAuth
 from datasets import services
@@ -21,6 +23,16 @@ class DatasetOut(Schema):
     # Só a listagem preenche estes dois; a resposta do upload não os traz.
     created_at: datetime | None = None
     profiled: bool = False
+    description: str = ""
+    is_favorite: bool = False
+
+
+class DatasetUpdateIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    description: str | None = None
+    is_favorite: bool | None = None
 
 
 class TopValueOut(Schema):
@@ -59,6 +71,14 @@ class DatasetSampleOut(Schema):
     sample_size: int
 
 
+class DatasetRowsOut(Schema):
+    columns: list[str]
+    rows: list[list[str | None]]
+    total_rows: int
+    offset: int
+    limit: int
+
+
 # "upload" vem antes das rotas com {dataset_id} (e estas só aceitam números), para nunca serem confundidos.
 @router.post("/datasets/upload", auth=session_auth, response={201: DatasetOut}, summary="Envia um arquivo CSV ou Excel")
 def upload_dataset(request, file: File[UploadedFile]):
@@ -92,3 +112,23 @@ def get_profile(request, dataset_id: int):
 @router.get("/datasets/{int:dataset_id}/sample", auth=session_auth, response=DatasetSampleOut, summary="Primeiras linhas do arquivo")
 def get_sample(request, dataset_id: int):
     return services.get_dataset_sample(services.get_owned_dataset(dataset_id, request.auth))
+
+
+@router.patch("/datasets/{int:dataset_id}", auth=session_auth, response=DatasetOut, summary="Renomeia, descreve ou favorita um dataset")
+def update_dataset(request, dataset_id: int, data: DatasetUpdateIn):
+    dataset = services.get_owned_dataset(dataset_id, request.auth)
+    return services.update_dataset(dataset, data.name, data.description, data.is_favorite)
+
+
+@router.get("/datasets/{int:dataset_id}/download", auth=session_auth, summary="Baixa o arquivo original")
+def download_dataset(request, dataset_id: int):
+    content, content_type, disposition = services.read_original(services.get_owned_dataset(dataset_id, request.auth))
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = disposition
+    return response
+
+
+@router.get("/datasets/{int:dataset_id}/rows", auth=session_auth, response=DatasetRowsOut, summary="Linhas do arquivo, paginadas e ordenáveis")
+def get_rows(request, dataset_id: int, offset: int = 0, limit: int = 50, sort_by: str | None = None, desc: bool = False):
+    dataset = services.get_owned_dataset(dataset_id, request.auth)
+    return services.get_dataset_rows(dataset, offset, limit, sort_by, desc)
