@@ -1,11 +1,9 @@
-import io
-import os
 import re
 
 import numpy as np
 import pandas as pd
 
-from core import storage
+from datasets import connectors, reading
 
 HISTOGRAM_BINS = 10
 
@@ -64,22 +62,8 @@ def infer_column_type(series: pd.Series) -> str:
 
 
 def load_dataframe(object_key: str, extension: str) -> pd.DataFrame:
-    client = storage.get_minio_client()
-    bucket = os.environ["MINIO_BUCKET"]
-
-    response = client.get_object(bucket, object_key)
-    try:
-        content = response.read()
-    finally:
-        response.close()
-        response.release_conn()
-
-    buffer = io.BytesIO(content)
-    if extension == ".csv":
-        return pd.read_csv(buffer)
-    if extension == ".xlsx":
-        return pd.read_excel(buffer)
-    raise ValueError(f"Formato não suportado para perfilamento: {extension}")
+    content, _version = connectors.fetch(object_key)
+    return reading.parse(content, extension)
 
 
 def _numeric_stats(series: pd.Series) -> dict | None:

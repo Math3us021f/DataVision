@@ -6,6 +6,7 @@ Comece aqui e em [[STATUS]]. Abra os demais só se a tarefa exigir.
 - [[STATUS]]: estado atual e próximo passo
 - [[ROTEIRO]]: seções do primeiro MVP e estratégia
 - [[DECISIONS]]: decisões técnicas e de arquitetura
+- [[RISCOS_E_BENEFICIOS]]: riscos, benefícios e eficiência de cada ponto
 
 ## Documentos
 - [[CLAUDE]]: regras de desenvolvimento e segurança
