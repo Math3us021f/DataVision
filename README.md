@@ -81,7 +81,10 @@ Testes end-to-end reais, num serviço Docker separado (profile `test`, com os na
 ```bash
 docker compose up -d
 docker compose --profile test run --rm e2e
+docker compose exec -T app python manage.py limpar_testes --apagar   # remove o que os testes criaram
 ```
+
+Sem `--apagar`, o comando só mostra o que seria removido. O `pytest` usa banco próprio e não precisa disso.
 
 **E-mail:** o login em dois passos envia um código por e-mail. Sem `SMTP_*` no `.env`, tudo vai para o **Mailpit**, um coletor local que sobe junto com o Compose (códigos em `http://localhost:8025`; nada é entregue de verdade). Com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `SMTP_FROM` definidos (ver `.env.example`), endereços **reais** recebem o e-mail de verdade; endereços de mentira (`exemplo.com`, `example.com`, `.test` etc., usados pelos testes) continuam indo só para o Mailpit, então a suíte de interface pode rodar com o envio real ativo. Depois de mudar o `.env`: `docker compose up -d app`.
 
