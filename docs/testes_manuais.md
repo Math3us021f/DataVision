@@ -88,6 +88,23 @@ curl -s -i -b cookies.txt -c cookies.txt -X POST http://localhost:8000/logout
 
 Depois disso, repetir o comando do `/me` deve voltar a dar `401`.
 
+## Organizações e contas
+
+Regras em [[2026-11-29-conectores-de-dados-design]]. `a.txt` = cookies do admin da plataforma; `c.txt` = cookies do admin de uma empresa. As requisições que alteram dados exigem o token CSRF.
+
+```bash
+curl -s -b a.txt http://localhost:8000/organizations            # só a plataforma; empresa: 403
+curl -s -b a.txt -X POST http://localhost:8000/organizations -H "Content-Type: application/json" -d '{"name":"Acme"}'
+# → 201 {"id":2,"name":"Acme","max_admins":1,"max_members":2,"active_users":0}   nome repetido: 409
+curl -s -b a.txt -X POST http://localhost:8000/users -H "Content-Type: application/json" \
+  -d '{"username":"acme_chefe","password":"UMA_SENHA_FORTE","organization_id":2,"is_org_admin":true}'
+curl -s -b c.txt -X POST http://localhost:8000/users -H "Content-Type: application/json" \
+  -d '{"username":"acme_ana","password":"UMA_SENHA_FORTE"}'     # nasce na empresa de quem criou
+# 3º usuário comum ativo → 409 {"detail":"Limite da organização atingido: 2 usuário(s) ativo(s)."}
+curl -s -b a.txt "http://localhost:8000/datasets?organization_id=2"   # suporte: somente leitura, auditado
+curl -s -b c.txt "http://localhost:8000/datasets?organization_id=1"   # outra empresa: 404
+```
+
 ## Criar usuário (só admin)
 
 ```bash

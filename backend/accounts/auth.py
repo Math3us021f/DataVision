@@ -41,3 +41,13 @@ class AdminAuth(SessionAuth):
         if not user.is_admin:
             raise HttpError(403, "Requer privilégio de administrador")
         return user
+
+
+class ManagerAuth(SessionAuth):
+    """Admin da plataforma ou da organização. O alcance de cada um é aplicado em accounts/services.py."""
+
+    def authenticate(self, request, key):
+        user = super().authenticate(request, key)
+        if not (user.is_admin or user.is_org_admin):
+            raise HttpError(403, "Requer privilégio de administrador")
+        return user

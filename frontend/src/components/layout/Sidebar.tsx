@@ -38,6 +38,7 @@ const MAIN: Item[] = [
 
 const ADMIN: Item[] = [
   { label: "Usuários", icon: Users, href: "/admin/users" },
+  { label: "Organizações", icon: Folder, href: "/admin/organizations" },
   { label: "Métricas", icon: ChartLine, href: "/admin/metrics" },
   { label: "Logs", icon: ScrollText, href: "/admin/logs" },
   { label: "Arquivos", icon: Folder, href: "/admin/files" },
@@ -131,14 +132,14 @@ export function Sidebar({
           {me && <NotificationsEntry collapsed={collapsed} />}
         </nav>
 
-        {me?.is_admin && (
+        {(me?.is_admin || me?.is_org_admin) && (
           <>
             <div className={cn("px-3 pt-5 pb-1.5 text-[10px] font-semibold tracking-[0.12em] text-subtle uppercase", collapsed && "lg:hidden")}>
               Administração
             </div>
             {collapsed && <div className="mx-3 my-3 hidden h-px bg-border lg:block" />}
             <nav aria-label="Administração" className="flex flex-col gap-0.5">
-              {ADMIN.map((item) => (
+              {ADMIN.filter((item) => me.is_admin || item.href.endsWith("/users")).map((item) => (
                 <NavItem key={item.href} item={item} collapsed={collapsed} />
               ))}
             </nav>
@@ -155,7 +156,7 @@ export function Sidebar({
           )}
           <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
             <p id="sidebar-user-name" className="truncate text-sm font-medium">{me ? displayNameOf(me) : "…"}</p>
-            <p className="text-xs text-subtle">{me?.is_admin ? "Administrador" : "Usuário"}</p>
+            <p className="text-xs text-subtle">{me?.is_admin ? "Administrador" : me?.is_org_admin ? "Admin da empresa" : "Usuário"}</p>
           </div>
           <button
             type="button"

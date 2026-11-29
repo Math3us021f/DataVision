@@ -18,6 +18,8 @@ class AuditLog(models.Model):
         CHANGE_OWN_EMAIL = "change_own_email", "Troca do próprio e-mail"
         ADMIN_CHANGE_EMAIL = "admin_change_email", "E-mail alterado por administrador"
         REMOVE_OWN_EMAIL = "remove_own_email", "Verificação em duas etapas desativada"
+        CREATE_ORGANIZATION = "create_organization", "Criação de organização"
+        SUPPORT_ACCESS = "support_access", "Suporte: acesso a dados de cliente"
 
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="audit_actions")
     action = models.CharField(max_length=50, choices=Action.choices)

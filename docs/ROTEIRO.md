@@ -12,8 +12,8 @@ Login com sessão e dois passos, usuários e auditoria, administração, upload 
 | Seção | Entrega | Pronto quando | Situação |
 |---|---|---|---|
 | M0 | Documentação nova e limpeza | links e testes conferidos | concluída (2026-11-29) |
-| M1 | Organizações (isolamento entre empresas) | teste de isolamento em todas as rotas | **próxima** |
-| M2 | Peça de conector, com o upload atual | comportamento igual, testes passando | pendente |
+| M1 | Organizações (isolamento entre empresas) | teste de isolamento em todas as rotas | feita (2026-11-29), aguarda commit |
+| M2 | Peça de conector, com o upload atual | comportamento igual, testes passando | **próxima** |
 | M3 | Google Drive (`drive.file` + Picker, token cifrado) | planilha do Drive vira dashboard; falhas tratadas | pendente |
 | M4 | Exportar PDF, PNG e CSV | exportação conferida; CSV sem fórmulas | pendente |
 | M5 | Revisão de segurança completa | nenhum achado crítico, alto ou médio aberto | pendente |

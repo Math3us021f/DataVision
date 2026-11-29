@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from ninja.errors import HttpError
 
-from accounts.models import User
+from accounts.models import Organization, User
 from accounts.notifications import create_notification
 from accounts.passwords import validate_new_password
 from accounts.verification import InvalidEmailError, mask_email, normalize_email
@@ -30,6 +30,8 @@ def public_user(user: User) -> dict:
         "id": user.pk,
         "username": user.username,
         "is_admin": user.is_admin,
+        "is_org_admin": user.is_org_admin,
+        "organization": user.organization.name,
         "is_active": user.is_active,
         "email_masked": mask_email(user.email),
     }
@@ -47,14 +49,46 @@ def ensure_email_free(email: str, except_user_id: int | None = None) -> None:
         raise HttpError(409, "Este e-mail já está em uso por outra conta.")
 
 
-def get_user_or_404(user_id: int) -> User:
-    user = User.objects.filter(pk=user_id).first()
+def managed_users(actor: User):
+    """Quem `actor` enxerga: o admin da plataforma, todos; o da empresa, só os dela (nunca um admin da plataforma)."""
+    users = User.objects.select_related("organization")
+    return users if actor.is_admin else users.filter(organization_id=actor.organization_id, is_admin=False)
+
+
+def get_user_or_404(actor: User, user_id: int) -> User:
+    user = managed_users(actor).filter(pk=user_id).first()
     if user is None:
         raise HttpError(404, "Usuário não encontrado")
     return user
 
 
-def create_user(admin: User, username: str, password: str, is_admin: bool, email: str | None = None) -> dict:
+def _ensure_seat(organization_id: int, is_org_admin: bool) -> None:
+    """Chamar dentro de uma transação: a linha da organização fica travada até o fim, então duas criações
+    simultâneas não passam juntas do limite. Só contas ativas ocupam vaga."""
+    organization = Organization.objects.select_for_update().get(pk=organization_id)
+    limit = organization.max_admins if is_org_admin else organization.max_members
+    if limit is not None and organization.users.filter(is_active=True, is_org_admin=is_org_admin).count() >= limit:
+        role = "administrador(es)" if is_org_admin else "usuário(s)"
+        raise HttpError(409, f"Limite da organização atingido: {limit} {role} ativo(s).")
+
+
+def _target_organization(actor: User, organization_id: int | None) -> Organization:
+    if not actor.is_admin:
+        if organization_id not in (None, actor.organization_id):
+            raise HttpError(404, "Organização não encontrada")
+        return actor.organization
+    if organization_id is None:
+        return Organization.default()
+    organization = Organization.objects.filter(pk=organization_id).first()
+    if organization is None:
+        raise HttpError(404, "Organização não encontrada")
+    return organization
+
+
+def create_user(
+    admin: User, username: str, password: str, is_admin: bool, email: str | None = None,
+    organization_id: int | None = None, is_org_admin: bool = False,
+) -> dict:
     username = username.strip()
     if not username:
         raise HttpError(400, "Informe o nome de usuário.")
@@ -62,6 +96,11 @@ def create_user(admin: User, username: str, password: str, is_admin: bool, email
         raise HttpError(400, f"O nome de usuário pode ter no máximo {MAX_USERNAME_LENGTH} caracteres.")
     validate_new_password(password)
     email = clean_email(email) if email and email.strip() else None
+    if is_admin and not admin.is_admin:
+        raise HttpError(403, "Só o administrador da plataforma cria outro")
+    organization = _target_organization(admin, organization_id)
+    if is_admin and organization != Organization.default():
+        raise HttpError(400, "Administrador da plataforma só existe na organização DataVision.")
 
     if User.objects.filter(username=username).exists():
         raise HttpError(409, "Nome de usuário já existe")
@@ -70,7 +109,8 @@ def create_user(admin: User, username: str, password: str, is_admin: bool, email
 
     try:
         with transaction.atomic():
-            user = User(username=username, is_admin=is_admin, email=email)
+            _ensure_seat(organization.pk, is_org_admin)
+            user = User(username=username, is_admin=is_admin, email=email, organization=organization, is_org_admin=is_org_admin)
             user.set_password(password)
             user.save()
             log_action(admin, AuditLog.Action.CREATE_USER, target=user, details=f"com e-mail {mask_email(email)}" if email else None)
@@ -81,8 +121,8 @@ def create_user(admin: User, username: str, password: str, is_admin: bool, email
     return public_user(user)
 
 
-def list_users_page(search: str, status_filter: Literal["all", "active", "inactive"], page: int, page_size: int) -> dict:
-    users = User.objects.all()
+def list_users_page(actor: User, search: str, status_filter: Literal["all", "active", "inactive"], page: int, page_size: int) -> dict:
+    users = managed_users(actor)
     if search.strip():
         users = users.filter(username__icontains=search.strip())  # escapa % e _: busca literal
     if status_filter == "active":
@@ -95,8 +135,8 @@ def list_users_page(search: str, status_filter: Literal["all", "active", "inacti
     return {"items": [public_user(u) for u in page_users], "total": total, "page": page, "page_size": page_size}
 
 
-def users_summary() -> dict:
-    return User.objects.aggregate(
+def users_summary(actor: User) -> dict:
+    return managed_users(actor).aggregate(
         total=Count("id"),
         active=Count("id", filter=Q(is_active=True)),
         inactive=Count("id", filter=Q(is_active=False)),
@@ -109,7 +149,9 @@ def set_user_active(admin: User, user_id: int, is_active: bool) -> dict:
         raise HttpError(400, "Você não pode desativar a própria conta")
 
     with transaction.atomic():
-        user = get_user_or_404(user_id)
+        user = get_user_or_404(admin, user_id)
+        if is_active and not user.is_active:
+            _ensure_seat(user.organization_id, user.is_org_admin)
         user.is_active = is_active
         user.save(update_fields=["is_active"])
         action = AuditLog.Action.ACTIVATE_USER if is_active else AuditLog.Action.DEACTIVATE_USER
@@ -124,7 +166,7 @@ def delete_user(admin: User, user_id: int, force: bool) -> None:
         raise HttpError(400, "Você não pode excluir a própria conta")
 
     with transaction.atomic():
-        target = get_user_or_404(user_id)
+        target = get_user_or_404(admin, user_id)
         datasets = list(target.datasets.all())
 
         if datasets and not force:
@@ -150,9 +192,11 @@ def delete_user(admin: User, user_id: int, force: bool) -> None:
 
 
 def reset_user_password(admin: User, user_id: int, new_password: str) -> None:
+    if user_id == admin.pk and not admin.is_admin:
+        raise HttpError(400, 'Para trocar a sua senha use "Minha conta", que pede a senha atual.')
     validate_new_password(new_password)
     with transaction.atomic():
-        user = get_user_or_404(user_id)
+        user = get_user_or_404(admin, user_id)
         user.set_password(new_password)
         user.session_version += 1  # sessões abertas desse usuário deixam de valer
         user.save(update_fields=["password", "session_version"])
@@ -169,7 +213,7 @@ def set_user_email(admin: User, user_id: int, new_email: str | None) -> dict:
 
     email = clean_email(new_email) if new_email and new_email.strip() else None
     with transaction.atomic():
-        user = get_user_or_404(user_id)
+        user = get_user_or_404(admin, user_id)
         if email:
             ensure_email_free(email, except_user_id=user_id)
         before = mask_email(user.email) or "sem e-mail"
@@ -188,3 +232,26 @@ def set_user_email(admin: User, user_id: int, new_email: str | None) -> dict:
 
     logger.info("admin_change_email: id=%s por admin_id=%s", user_id, admin.pk)
     return public_user(user)
+
+
+def _public_organization(organization: Organization) -> dict:
+    return {
+        "id": organization.pk, "name": organization.name, "max_admins": organization.max_admins,
+        "max_members": organization.max_members, "active_users": organization.users.filter(is_active=True).count(),
+    }
+
+
+def list_organizations() -> list[dict]:
+    return [_public_organization(o) for o in Organization.objects.all()]
+
+
+def create_organization(admin: User, name: str) -> dict:
+    name = name.strip()
+    if not name:
+        raise HttpError(400, "Informe o nome da organização.")
+    if Organization.objects.filter(name__iexact=name).exists():
+        raise HttpError(409, "Já existe uma organização com esse nome.")
+    with transaction.atomic():
+        organization = Organization.objects.create(name=name)
+        log_action(admin, AuditLog.Action.CREATE_ORGANIZATION, details=name)
+    return _public_organization(organization)

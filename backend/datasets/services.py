@@ -9,15 +9,20 @@ import logging
 import os
 import uuid
 import zipfile
+from datetime import timedelta
 
 import pandas as pd
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Sum
+from django.utils import timezone
 from django.utils.http import content_disposition_header
 from ninja.errors import HttpError
 
+from accounts.models import Organization
 from analytics import runtime
 from analytics.runtime import dataframe_cache, load_dataframe_cached
+from audit.models import AuditLog
+from audit.services import log_action
 from core import storage
 from datasets.models import Dataset, DatasetColumn, DatasetColumnTopValue, DatasetProfile
 from datasets.profiling import load_dataframe, profile_dataframe
@@ -102,7 +107,7 @@ def save_uploaded_dataset(user, filename: str, size: int, read_content) -> dict:
         _remove_from_minio(object_key)  # sem a linha no banco o arquivo ficaria órfão para sempre
         raise
     logger.info("Dataset enviado: id=%s owner_id=%s original_name=%r size_bytes=%s", dataset.pk, user.pk, filename, len(content))
-    return {"id": dataset.pk, "original_name": dataset.original_name, "format": dataset.format, "size_bytes": dataset.size_bytes}
+    return {"id": dataset.pk, "original_name": dataset.original_name, "format": dataset.format, "size_bytes": dataset.size_bytes, "owner": user.username, "can_edit": True}
 
 
 def delete_dataset(dataset: Dataset) -> None:
@@ -126,23 +131,55 @@ def _remove_from_minio(object_key: str) -> None:
         logger.warning("Falha ao remover objeto do MinIO: object_key=%s erro=%s", object_key, type(exc).__name__)
 
 
-def list_datasets_for_user(user) -> list[dict]:
+def _can_manage(dataset: Dataset, user) -> bool:
+    """Altera quem enviou, ou quem administra a empresa (o admin da plataforma, só na própria)."""
+    if dataset.owner.organization_id != user.organization_id:
+        return False
+    return dataset.owner_id == user.pk or user.is_org_admin or user.is_admin
+
+
+def _record_support_access(admin, details: str, target=None) -> None:
+    """Um registro por alvo por hora: uma tela com vários gráficos não vira dezenas de linhas."""
+    since = timezone.now() - timedelta(hours=1)
+    if not AuditLog.objects.filter(actor=admin, action=AuditLog.Action.SUPPORT_ACCESS, details=details, created_at__gte=since).exists():
+        log_action(admin, AuditLog.Action.SUPPORT_ACCESS, target=target, details=details)
+
+
+def list_datasets_for_user(user, organization_id: int | None = None) -> list[dict]:
+    organization_id = organization_id or user.organization_id
+    if organization_id != user.organization_id:
+        organization = Organization.objects.filter(pk=organization_id).first() if user.is_admin else None
+        if organization is None:
+            raise HttpError(404, "Organização não encontrada")
+        _record_support_access(user, f"organização={organization.name} lista")
     has_profile = DatasetProfile.objects.filter(dataset=OuterRef("pk"))
-    rows = Dataset.objects.filter(owner=user).annotate(profiled=Exists(has_profile)).order_by("-id")
+    rows = Dataset.objects.filter(owner__organization_id=organization_id).select_related("owner").annotate(profiled=Exists(has_profile)).order_by("-id")
     return [
         {
             "id": d.pk, "original_name": d.original_name, "format": d.format, "size_bytes": d.size_bytes,
             "created_at": d.created_at, "profiled": d.profiled, "description": d.description, "is_favorite": d.is_favorite,
+            "owner": d.owner.username, "can_edit": _can_manage(d, user),
         }
         for d in rows
     ]
 
 
-def get_owned_dataset(dataset_id: int, user) -> Dataset:
-    """Busca um dataset garantindo que pertence ao usuário. 404 (não 403) para não revelar se existe."""
-    dataset = Dataset.objects.filter(pk=dataset_id, owner=user).first()
-    if dataset is None:
-        raise HttpError(404, "Dataset não encontrado")
+def get_readable_dataset(dataset_id: int, user) -> Dataset:
+    """Dataset da própria empresa; o admin da plataforma lê o de qualquer uma, com registro na auditoria.
+    Para os demais, 404 (não 403), para não revelar se existe."""
+    dataset = Dataset.objects.select_related("owner__organization").filter(pk=dataset_id).first()
+    if dataset is not None and dataset.owner.organization_id == user.organization_id:
+        return dataset
+    if dataset is not None and user.is_admin:
+        _record_support_access(user, f"organização={dataset.owner.organization.name} dataset={dataset.pk}", target=dataset.owner)
+        return dataset
+    raise HttpError(404, "Dataset não encontrado")
+
+
+def get_editable_dataset(dataset_id: int, user) -> Dataset:
+    dataset = get_readable_dataset(dataset_id, user)
+    if not _can_manage(dataset, user):
+        raise HttpError(403, "Você pode ver este dataset, mas não alterá-lo")
     return dataset
 
 
@@ -278,6 +315,7 @@ def update_dataset(dataset: Dataset, name: str | None, description: str | None, 
         "id": dataset.pk, "original_name": dataset.original_name, "format": dataset.format, "size_bytes": dataset.size_bytes,
         "created_at": dataset.created_at, "profiled": DatasetProfile.objects.filter(dataset=dataset).exists(),
         "description": dataset.description, "is_favorite": dataset.is_favorite,
+        "owner": dataset.owner.username, "can_edit": True,
     }
 
 

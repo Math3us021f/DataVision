@@ -5,10 +5,34 @@ from django.db.models.functions import Lower
 from django.utils.crypto import salted_hmac
 
 
+DEFAULT_ORGANIZATION = "DataVision"
+
+
+class Organization(models.Model):
+    """Uma empresa. Os dados de uma não aparecem para outra. Limite vazio = sem limite (a DataVision)."""
+
+    name = models.CharField("nome", max_length=100, unique=True)
+    max_admins = models.PositiveIntegerField(null=True, blank=True, default=1)
+    max_members = models.PositiveIntegerField(null=True, blank=True, default=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @classmethod
+    def default(cls) -> "Organization":
+        return cls.objects.get_or_create(name=DEFAULT_ORGANIZATION, defaults={"max_admins": None, "max_members": None})[0]
+
+
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
     def create_user(self, username: str, password: str | None = None, **extra):
+        if extra.get("organization") is None:
+            extra["organization"] = Organization.default()
         user = self.model(username=username.strip(), **extra)
         user.set_password(password)
         user.full_clean(exclude=["password"])
@@ -29,7 +53,9 @@ class User(AbstractBaseUser):
     email = models.EmailField("e-mail de verificação", max_length=254, null=True, blank=True)
     display_name = models.CharField("nome de exibição", max_length=60, null=True, blank=True)
     preferences = models.JSONField("preferências", default=dict, blank=True)
-    is_admin = models.BooleanField("administrador", default=False)
+    is_admin = models.BooleanField("administrador", default=False)  # da PLATAFORMA
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="users", verbose_name="organização")
+    is_org_admin = models.BooleanField("administrador da organização", default=False)
     is_active = models.BooleanField("ativo", default=True)
     # Sobe quando a senha é trocada ou a pessoa encerra as outras sessões: cookies com a versão antiga deixam de valer.
     session_version = models.PositiveIntegerField(default=0)

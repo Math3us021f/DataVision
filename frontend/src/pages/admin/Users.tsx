@@ -264,7 +264,7 @@ export default function Users({ me }: { me: Me }) {
   return (
     <AdminPage
       title="Usuários"
-      subtitle="Contas com acesso ao DataVision. Não existe cadastro público."
+      subtitle={me.is_admin ? "Contas com acesso ao DataVision. Não existe cadastro público." : `Contas de ${me.organization}: até 1 admin e 2 usuários ativos.`}
       actions={
         <button type="button" id="new-user-button" onClick={() => setCreating(true)} className={buttonStyles({ variant: "primary" })}>
           <Plus className="size-4" /> Novo usuário
@@ -328,9 +328,11 @@ export default function Users({ me }: { me: Me }) {
               <button type="button" id="bulk-deactivate" onClick={askBulkDeactivate} className={buttonStyles({ size: "sm" })}>
                 Desativar
               </button>
-              <button type="button" id="bulk-delete" onClick={askBulkDelete} className={cn(buttonStyles({ size: "sm" }), "text-danger")}>
-                Excluir
-              </button>
+              {me.is_admin && (
+                <button type="button" id="bulk-delete" onClick={askBulkDelete} className={cn(buttonStyles({ size: "sm" }), "text-danger")}>
+                  Excluir
+                </button>
+              )}
               <button type="button" id="bulk-clear" onClick={() => setSelected(new Map())} className={buttonStyles({ variant: "ghost", size: "sm" })}>
                 Limpar seleção
               </button>
@@ -400,11 +402,12 @@ export default function Users({ me }: { me: Me }) {
                           <span className="flex min-w-0 flex-col leading-tight">
                             <span className="font-medium">{user.username}</span>
                             <span data-email className="text-xs text-subtle">{user.email_masked ?? "sem e-mail"}</span>
+                            {me.is_admin && <span className="text-xs text-subtle">{user.organization}</span>}
                           </span>
                           {isMe && <Badge>você</Badge>}
                         </div>
                       </td>
-                      <td className="px-3 py-2.5">{user.is_admin ? <Badge tone="accent">Administrador</Badge> : <Badge>Usuário</Badge>}</td>
+                      <td className="px-3 py-2.5">{user.is_admin ? <Badge tone="accent">Administrador</Badge> : user.is_org_admin ? <Badge tone="accent">Admin da empresa</Badge> : <Badge>Usuário</Badge>}</td>
                       <td className="px-3 py-2.5">{user.is_active ? <Badge tone="success">Ativo</Badge> : <Badge tone="danger">Inativo</Badge>}</td>
                       <td className="py-2.5 pl-3">
                         {isMe ? (
@@ -412,14 +415,14 @@ export default function Users({ me }: { me: Me }) {
                           <span className="block text-right text-muted">—</span>
                         ) : (
                           <div className="flex items-center justify-end gap-0.5">
-                            <RowButton label={`E-mail de ${user.username}`} icon={Mail} onClick={() => setEmailTarget(user)} />
+                            {me.is_admin && <RowButton label={`E-mail de ${user.username}`} icon={Mail} onClick={() => setEmailTarget(user)} />}
                             <RowButton label={`Redefinir senha de ${user.username}`} icon={KeyRound} onClick={() => setResetting(user)} />
                             {user.is_active ? (
                               <RowButton label={`Desativar ${user.username}`} icon={Power} onClick={() => askDeactivate(user)} />
                             ) : (
                               <RowButton label={`Ativar ${user.username}`} icon={Power} onClick={() => activate(user)} />
                             )}
-                            <RowButton label={`Excluir ${user.username}`} icon={Trash2} danger onClick={() => askDelete(user)} />
+                            {me.is_admin && <RowButton label={`Excluir ${user.username}`} icon={Trash2} danger onClick={() => askDelete(user)} />}
                           </div>
                         )}
                       </td>
@@ -441,6 +444,7 @@ export default function Users({ me }: { me: Me }) {
       </Card>
 
       <CreateUserDrawer
+        me={me}
         open={creating}
         onClose={() => setCreating(false)}
         onCreated={(user) => {

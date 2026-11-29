@@ -229,7 +229,8 @@ def test_query_de_dataset_de_outro_usuario_retorna_404(logged_client):
     outro = f"user_{uuid.uuid4().hex[:8]}"
     with TestClient(app) as admin:
         admin.post("/login", json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD})
-        admin.post("/users", json={"username": outro, "password": "senha-teste-123"})
+        empresa = admin.post("/organizations", json={"name": outro}).json()["id"]
+        admin.post("/users", json={"username": outro, "password": "senha-teste-123", "organization_id": empresa})
     with TestClient(app) as other:
         other.post("/login", json={"username": outro, "password": "senha-teste-123"})
         assert other.post(f"/datasets/{dataset_id}/query", json=BODY).status_code == 404

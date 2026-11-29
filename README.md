@@ -5,7 +5,7 @@ Regras de desenvolvimento completas em [CLAUDE.md](CLAUDE.md). Roteiro do MVP em
 
 ## Status atual
 
-Base pronta: administração, upload de CSV/Excel, perfilamento, dashboards automáticos e personalizáveis, login em dois passos e sessão com expiração. Backend em Django ([histórico da migração](docs/arquivo/migracao_django.md)) e interface em React. Próximo: primeiro MVP, em [docs/ROTEIRO.md](docs/ROTEIRO.md).
+Base pronta: administração, upload de CSV/Excel, perfilamento, dashboards automáticos e personalizáveis, login em dois passos e sessão com expiração. Backend em Django ([histórico da migração](docs/arquivo/migracao_django.md)) e interface em React. Os dados são separados por organização. Próximo: seguir o MVP em [docs/ROTEIRO.md](docs/ROTEIRO.md).
 
 ## Estrutura
 

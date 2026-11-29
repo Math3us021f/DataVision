@@ -21,6 +21,8 @@ const SORTS: Record<SortKey, (a: Dataset, b: Dataset) => number> = {
 
 export function DatasetTable({
   datasets,
+  organizationId,
+  username,
   loading,
   onProfile,
   onDelete,
@@ -29,6 +31,8 @@ export function DatasetTable({
   onToggleFavorite,
 }: {
   datasets: Dataset[] | null;
+  organizationId: string;
+  username: string;
   loading: boolean;
   onProfile: (d: Dataset) => void;
   onDelete: (d: Dataset) => void;
@@ -65,7 +69,7 @@ export function DatasetTable({
     <Card className="flex min-h-0 flex-col p-4">
       <CardHeader className="items-center">
         <div>
-          <CardTitle>Meus datasets</CardTitle>
+          <CardTitle>Datasets da empresa</CardTitle>
           <CardSubtitle>{loading && !datasets ? " " : `${total} ${total === 1 ? "arquivo" : "arquivos"}`}</CardSubtitle>
         </div>
         <label className="relative w-full max-w-xs">
@@ -145,6 +149,7 @@ export function DatasetTable({
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
+                        disabled={!d.can_edit}
                         aria-pressed={d.is_favorite}
                         aria-label={d.is_favorite ? `Remover ${d.original_name} dos favoritos` : `Favoritar ${d.original_name}`}
                         title={d.is_favorite ? "Remover dos favoritos" : "Favoritar"}
@@ -162,6 +167,7 @@ export function DatasetTable({
                         </p>
                         <p className="truncate text-xs text-subtle" title={d.description || undefined}>
                           {d.format.replace(".", "").toUpperCase()}
+                          {d.owner !== username && ` · de ${d.owner}`}
                           {d.description && ` · ${d.description}`}
                         </p>
                       </div>
@@ -179,7 +185,7 @@ export function DatasetTable({
                       <button type="button" onClick={() => onProfile(d)} className={buttonStyles({ variant: "secondary", size: "sm" })}>
                         <ChartColumn className="size-3.5" /> Perfil
                       </button>
-                      <SmartLink href={`/app/datasets/${d.id}/dashboard`} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+                      <SmartLink href={`/app/datasets/${d.id}/dashboard${organizationId && `?org=${organizationId}`}`} className={buttonStyles({ variant: "secondary", size: "sm" })}>
                         <LayoutDashboard className="size-3.5" /> Dashboard
                       </SmartLink>
                       <button
@@ -200,6 +206,7 @@ export function DatasetTable({
                       >
                         <Download className="size-4" />
                       </a>
+                      {d.can_edit && <>
                       <button
                         type="button"
                         onClick={() => onEdit(d)}
@@ -218,6 +225,7 @@ export function DatasetTable({
                       >
                         <Trash2 className="size-4" />
                       </button>
+                      </>}
                     </div>
                   </td>
                 </tr>

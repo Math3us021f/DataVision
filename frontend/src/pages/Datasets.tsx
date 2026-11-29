@@ -9,15 +9,19 @@ import { ProfileDrawer } from "@/components/datasets/ProfileDrawer";
 import { UploadZone } from "@/components/datasets/UploadZone";
 import { Stat } from "@/components/Stat";
 import { RadialProgress } from "@/components/ui/radial-progress";
+import { Field, Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 import { formatBytes, formatNumber } from "@/lib/utils";
-import type { Dataset, Summary } from "@/types";
+import type { Dataset, Me, Organization, Summary } from "@/types";
 
-export default function Datasets() {
+export default function Datasets({ me }: { me: Me }) {
   const toast = useToast();
-  const list = useApi<Dataset[]>("/datasets");
+  // Suporte: o admin da plataforma escolhe a empresa e vê em somente leitura.
+  const [organizationId, setOrganizationId] = useState("");
+  const organizations = useApi<Organization[]>(me.is_admin ? "/organizations" : null);
+  const list = useApi<Dataset[]>(organizationId ? `/datasets?organization_id=${organizationId}` : "/datasets");
   const summary = useApi<Summary>("/dashboard/summary");
 
   const [profiling, setProfiling] = useState<Dataset | null>(null);
@@ -81,7 +85,18 @@ export default function Datasets() {
         <Stat id="summary-storage" label="Espaço usado" icon={Database} loading={loading} value={mine?.storage_bytes ?? null} format={(n) => formatBytes(n)} />
       </div>
 
-      <UploadZone onUploaded={refresh} />
+      {me.is_admin && (
+        <Field label="Empresa (suporte, somente leitura)" htmlFor="org-filter" className="w-72">
+          <Select id="org-filter" value={organizationId} onChange={(e) => setOrganizationId(e.target.value)}>
+            <option value="">{me.organization} (a sua)</option>
+            {organizations.data?.filter((o) => o.name !== me.organization).map((o) => (
+              <option key={o.id} value={o.id}>{o.name}</option>
+            ))}
+          </Select>
+        </Field>
+      )}
+
+      {!organizationId && <UploadZone onUploaded={refresh} />}
 
       {list.error && !list.data ? (
         <div role="alert" className="rounded-card border border-danger/40 bg-danger/10 p-6 text-center text-sm">
@@ -90,6 +105,8 @@ export default function Datasets() {
         </div>
       ) : (
         <DatasetTable
+          organizationId={organizationId}
+          username={me.username}
           datasets={list.data}
           loading={list.loading}
           onProfile={setProfiling}

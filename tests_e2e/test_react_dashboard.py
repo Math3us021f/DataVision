@@ -6,7 +6,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import unique_username
+from conftest import unique_username, create_isolated_user
 
 PASSWORD = "senha-inicial-123"
 XSS = "<img src=x onerror=window.__xss=1>"
@@ -22,7 +22,7 @@ XSS_CSV = f"data,regiao,{XSS}\n2026-01-10,{XSS},10\n2026-02-10,Sul,20\n".encode(
 
 def make_context(browser, base_url, admin_page):
     username = unique_username("dash")
-    assert admin_page.request.post("/users", data={"username": username, "password": PASSWORD}).ok
+    create_isolated_user(admin_page, username, PASSWORD)
     context = browser.new_context(base_url=base_url)
     assert context.request.post("/login", data={"username": username, "password": PASSWORD}).ok
     return context

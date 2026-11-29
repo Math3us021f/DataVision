@@ -53,6 +53,8 @@ class CodeIn(Schema):
 class MeOut(Schema):
     username: str
     is_admin: bool
+    is_org_admin: bool
+    organization: str
     display_name: str | None
     avatar_color: str | None
     email_masked: str | None
@@ -148,6 +150,8 @@ def me(request):
     return {
         "username": user.username,
         "is_admin": user.is_admin,
+        "is_org_admin": user.is_org_admin,
+        "organization": user.organization.name,
         "display_name": user.display_name,
         "avatar_color": avatar_color_of(user.preferences),
         # Sempre mascarado; null = sem e-mail cadastrado (a interface lembra a pessoa de cadastrar um).

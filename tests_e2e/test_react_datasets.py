@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import unique_username
+from conftest import unique_username, create_isolated_user
 
 # 4 linhas, 1 duplicada (Ana,30,SP aparece duas vezes), 3 colunas, 1 valor ausente em idade.
 CSV = b"nome,idade,cidade\nAna,30,SP\nBruno,25,RJ\nCarla,,SP\nAna,30,SP\n"
@@ -26,7 +26,7 @@ def upload(context, name, content=CSV, profile=False):
 
 def new_user_context(browser, base_url, admin_page):
     username, password = unique_username("ds"), "senha-inicial-123"
-    assert admin_page.request.post("/users", data={"username": username, "password": password}).ok
+    create_isolated_user(admin_page, username, password)
     context = browser.new_context(base_url=base_url)
     assert context.request.post("/login", data={"username": username, "password": password}).ok
     return context

@@ -3,15 +3,18 @@ import { useEffect, useState, type FormEvent } from "react";
 import { buttonStyles } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Field } from "@/components/ui/select";
+import { Field, Select } from "@/components/ui/select";
+import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
-import type { UserRow } from "@/types";
+import type { Me, Organization, UserRow } from "@/types";
 
 export function CreateUserDrawer({
+  me,
   open,
   onClose,
   onCreated,
 }: {
+  me: Me;
   open: boolean;
   onClose: () => void;
   onCreated: (user: UserRow) => void;
@@ -19,6 +22,9 @@ export function CreateUserDrawer({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isOrgAdmin, setIsOrgAdmin] = useState(false);
+  const [organizationId, setOrganizationId] = useState("");
+  const organizations = useApi<Organization[]>(me.is_admin && open ? "/organizations" : null);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,6 +34,8 @@ export function CreateUserDrawer({
       setUsername("");
       setPassword("");
       setIsAdmin(false);
+      setIsOrgAdmin(false);
+      setOrganizationId("");
       setEmail("");
       setError(null);
     }
@@ -40,7 +48,7 @@ export function CreateUserDrawer({
     try {
       const created = await api<UserRow>("/users", {
         method: "POST",
-        body: JSON.stringify({ username: username.trim(), password, is_admin: isAdmin, email: email.trim() || null }),
+        body: JSON.stringify({ username: username.trim(), password, is_admin: isAdmin, email: email.trim() || null, is_org_admin: isOrgAdmin, organization_id: Number(organizationId) || null }),
       });
       onCreated(created);
     } catch (e) {
@@ -75,10 +83,26 @@ export function CreateUserDrawer({
             Com e-mail, a pessoa recebe um código a cada login (verificação em dois passos). Sem e-mail, entra só com a senha.
           </p>
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input id="new-is-admin" type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="size-4 accent-accent" />
-          Administrador
-        </label>
+        {me.is_admin && (
+          <>
+            <Field label="Organização" htmlFor="new-organization">
+              <Select id="new-organization" value={organizationId} onChange={(e) => setOrganizationId(e.target.value)}>
+                <option value="">DataVision</option>
+                {organizations.data?.filter((o) => o.name !== "DataVision").map((o) => (
+                  <option key={o.id} value={o.id}>{o.name}</option>
+                ))}
+              </Select>
+            </Field>
+            <label className="flex items-center gap-2 text-sm">
+              <input id="new-is-org-admin" type="checkbox" checked={isOrgAdmin} onChange={(e) => setIsOrgAdmin(e.target.checked)} className="size-4 accent-accent" />
+              Admin da empresa
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input id="new-is-admin" type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="size-4 accent-accent" />
+              Administrador da plataforma (só na DataVision)
+            </label>
+          </>
+        )}
         {error && (
           <div id="create-user-error" role="alert" className="rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm">
             {error}

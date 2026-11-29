@@ -62,6 +62,14 @@ def unique_username(prefix: str = "e2e") -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
 
 
+def create_isolated_user(admin_page, username: str, password: str) -> None:
+    """Usuário em uma empresa só dele: não vê os datasets dos outros testes."""
+    org = admin_page.request.post("/organizations", data={"name": f"Empresa {username}"})
+    assert org.ok, org.text()
+    body = {"username": username, "password": password, "organization_id": org.json()["id"]}
+    assert admin_page.request.post("/users", data=body).ok
+
+
 @pytest.fixture
 def logged_in_admin(page, admin_credentials):
     """Faz login como admin pela UI de verdade e devolve a página já na home."""

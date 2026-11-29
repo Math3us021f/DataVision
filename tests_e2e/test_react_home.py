@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import unique_username
+from conftest import unique_username, create_isolated_user
 
 CSV = b"a,b\n1,2\n"
 XSS_NAME = "<img src=x onerror=window.__xss=1>.csv"
@@ -27,7 +27,7 @@ def open_app(page, width=1920, height=950):
 def common_user_page(browser, base_url, logged_in_admin):
     """Usuário comum com um dataset de nome malicioso; devolve a aba dele já em /app."""
     username, password = unique_username("react"), "senha-inicial-123"
-    assert logged_in_admin.request.post("/users", data={"username": username, "password": password}).ok
+    create_isolated_user(logged_in_admin, username, password)
 
     context = browser.new_context(base_url=base_url)
     try:

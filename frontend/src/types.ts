@@ -4,6 +4,8 @@ export type AvatarColor = (typeof AVATAR_COLORS)[number];
 export interface Me {
   username: string;
   is_admin: boolean;
+  is_org_admin: boolean;
+  organization: string;
   display_name: string | null;
   avatar_color: AvatarColor | null;
   /** E-mail de verificação, sempre mascarado (m***@gmail.com); null = ainda não cadastrado. */
@@ -61,6 +63,9 @@ export interface Summary {
 }
 
 export interface Dataset {
+  owner: string;
+  /** false = só leitura (de um colega, ou suporte a outra empresa). */
+  can_edit: boolean;
   id: number;
   original_name: string;
   format: string;
@@ -160,10 +165,20 @@ export interface Page<T> {
   page_size: number;
 }
 
+export interface Organization {
+  id: number;
+  name: string;
+  max_admins: number | null;
+  max_members: number | null;
+  active_users: number;
+}
+
 export interface UserRow {
   id: number;
   username: string;
   is_admin: boolean;
+  is_org_admin: boolean;
+  organization: string;
   is_active: boolean;
   email_masked: string | null;
 }

@@ -212,7 +212,8 @@ Antes de adicionar ou modificar a integração:
 
 - Autorização aplicada no backend em todas as rotas protegidas.
 - Negação por padrão e privilégio mínimo.
-- Cadastro de contas somente por administradores; sem cadastro público.
+- Cadastro de contas somente por administradores (da plataforma ou da própria organização); sem cadastro público.
+- Dados isolados por organização; o admin da plataforma só lê os de clientes, com auditoria.
 - Senhas armazenadas com hash apropriado, nunca em texto puro.
 - Sessões com expiração e cookies configurados de forma segura.
 - Processo da aplicação sem privilégios de `root`.

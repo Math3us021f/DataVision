@@ -1,6 +1,6 @@
 import { ArrowLeft, ChartColumn, Loader2, Plus, RotateCcw, Save } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FiltersBar } from "@/components/dashboard/FiltersBar";
@@ -33,6 +33,7 @@ interface WidgetState {
 
 export default function DatasetDashboard() {
   const datasetId = Number(useParams().id);
+  const organizationId = Number(useSearchParams()[0].get("org")) || null; // suporte a outra empresa
   const toast = useToast();
   const nextId = useRef(1);
 
@@ -67,7 +68,7 @@ export default function DatasetDashboard() {
   const init = useCallback(async () => {
     setPhase("loading");
     try {
-      const list = await api<Dataset[]>("/datasets");
+      const list = await api<Dataset[]>(organizationId ? `/datasets?organization_id=${organizationId}` : "/datasets");
       const current = list.find((d) => d.id === datasetId) ?? null;
       setDataset(current);
       if (!current) return setPhase("missing");
@@ -102,7 +103,7 @@ export default function DatasetDashboard() {
       setErrorMessage(e instanceof Error ? e.message : "Erro inesperado.");
       setPhase("error");
     }
-  }, [datasetId, loadSuggestions, toWidgets]);
+  }, [datasetId, organizationId, loadSuggestions, toWidgets]);
 
   useEffect(() => {
     void init();
@@ -192,7 +193,10 @@ export default function DatasetDashboard() {
           </p>
         </div>
 
-        {phase === "ready" && (
+        {phase === "ready" && dataset && !dataset.can_edit && (
+          <span id="read-only" role="status" className="text-xs text-muted">Somente leitura: dataset de {dataset.owner}</span>
+        )}
+        {phase === "ready" && dataset?.can_edit && (
           <div className="flex flex-wrap items-center gap-2">
             <span id="save-status" role="status" className={cn("text-xs", dirty ? "font-medium text-warning" : "text-muted")}>
               {status}
@@ -228,9 +232,9 @@ export default function DatasetDashboard() {
           </span>
           <p className="mt-4 font-semibold">Este dataset ainda não foi perfilado</p>
           <p className="mt-1 text-sm text-muted">O perfil descobre as colunas e os tipos, e é com ele que o painel é montado.</p>
-          <button type="button" onClick={computeProfile} disabled={computing} className={cn(buttonStyles({ variant: "primary" }), "mt-5")}>
+          {dataset?.can_edit && <button type="button" onClick={computeProfile} disabled={computing} className={cn(buttonStyles({ variant: "primary" }), "mt-5")}>
             {computing && <Loader2 className="size-4 animate-spin" />} Calcular perfil e continuar
-          </button>
+          </button>}
         </Card>
       )}
 

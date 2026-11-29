@@ -23,12 +23,11 @@ S3, BigQuery, Fabric, APIs, atualização agendada, cobrança, cadastro público
 
 ## Desenho
 
-### 1. Organizações
-- Modelos `Organization` e `Membership` (papel: `admin` ou `membro`). No MVP, cada usuário pertence a **uma** organização.
-- Datasets, dashboards e conexões pertencem à organização. Toda consulta filtra por ela no servidor; de outra organização responde `404`.
-- Membros veem os datasets da organização; excluir ou desconectar cabe ao autor ou ao admin da organização.
-- O `is_admin` atual vira "administrador da plataforma" e **não** lê dados de clientes pela interface.
-- Migração: criar uma organização padrão e mover os dados existentes (são só de teste).
+### 1. Organizações (implementado na M1)
+- `Organization` e `User.organization` + `User.is_org_admin`; uma organização por usuário.
+- Cliente: 1 admin e 2 usuários ativos. DataVision sem limite.
+- Outra organização: `404`. Colega alterando o que não é dele: `403`.
+- `is_admin` é o administrador da plataforma: **lê** dados de qualquer empresa (auditado), não altera.
 
 ### 2. Conector
 Contrato mínimo: dado um dataset, devolver **os bytes do arquivo e um identificador de versão**. Perfil, consultas e gráficos continuam iguais.
@@ -82,4 +81,4 @@ Cada passo termina com testes passando e sua aprovação antes do próximo.
 - Biblioteca de cifragem dos tokens (dependência nova).
 
 ## Decisões que tomei por você (revise)
-Uma organização por usuário; dois papéis; membros compartilham datasets; administrador da plataforma sem acesso aos dados; sem cópia do arquivo do Drive; só E1 no MVP.
+Uma organização por usuário; dois papéis; membros compartilham datasets; administrador da plataforma com acesso somente leitura (decisão do usuário na M1); sem cópia do arquivo do Drive; só E1 no MVP.

@@ -13,7 +13,7 @@ from analytics.engine import run_query
 from analytics.schemas import DashboardOut, DashboardSpec, QueryResult, QuerySpec, WidgetSuggestion
 from analytics.suggestions import suggest_dashboard
 from analytics.validator import InvalidQueryError
-from datasets.services import get_column_types, get_owned_dataset, get_stored_profile
+from datasets.services import get_column_types, get_editable_dataset, get_readable_dataset, get_stored_profile
 
 router = Router(tags=["análise"])
 session_auth = SessionAuth()
@@ -26,7 +26,7 @@ _executor = ThreadPoolExecutor(max_workers=runtime.MAX_CONCURRENT_QUERIES * 2, t
 @router.get("/datasets/{int:dataset_id}/suggested-dashboard", auth=session_auth, response=list[WidgetSuggestion], summary="Painel inicial por regras")
 def suggested_dashboard(request, dataset_id: int):
     """Regras sobre o perfil salvo. Devolve só as specs: cada gráfico busca seus dados em /query."""
-    dataset = get_owned_dataset(dataset_id, request.auth)
+    dataset = get_readable_dataset(dataset_id, request.auth)
     if get_column_types(dataset) is None:
         raise HttpError(409, "Perfile o dataset antes de gerar o painel")
     return suggest_dashboard(get_stored_profile(dataset))
@@ -34,12 +34,12 @@ def suggested_dashboard(request, dataset_id: int):
 
 @router.get("/datasets/{int:dataset_id}/dashboard", auth=session_auth, response=DashboardOut | None, summary="Dashboard salvo (ou null)")
 def get_dashboard(request, dataset_id: int):
-    return get_saved_dashboard(get_owned_dataset(dataset_id, request.auth))
+    return get_saved_dashboard(get_readable_dataset(dataset_id, request.auth))
 
 
 @router.put("/datasets/{int:dataset_id}/dashboard", auth=session_auth, response=DashboardOut, summary="Salva o dashboard")
 def put_dashboard(request, dataset_id: int, spec: DashboardSpec):
-    dataset = get_owned_dataset(dataset_id, request.auth)
+    dataset = get_editable_dataset(dataset_id, request.auth)
     types = get_column_types(dataset)
     if types is None:
         raise HttpError(409, "Perfile o dataset antes de salvar o dashboard")
@@ -52,7 +52,7 @@ def put_dashboard(request, dataset_id: int, spec: DashboardSpec):
 
 @router.delete("/datasets/{int:dataset_id}/dashboard", auth=session_auth, response={204: None}, summary="Volta ao painel padrão")
 def delete_dashboard(request, dataset_id: int):
-    delete_saved_dashboard(get_owned_dataset(dataset_id, request.auth))
+    delete_saved_dashboard(get_editable_dataset(dataset_id, request.auth))
     return Status(204, None)
 
 
@@ -63,7 +63,7 @@ def query_dataset(request, dataset_id: int, spec: QuerySpec):
     O trabalho roda em outra thread e a resposta tem prazo: se estourar, o cliente recebe 504 na hora. A thread não
     pode ser interrompida, mas segue segurando a sua vaga até acabar, então o servidor nunca executa mais do que
     MAX_CONCURRENT_QUERIES consultas ao mesmo tempo."""
-    dataset = get_owned_dataset(dataset_id, request.auth)
+    dataset = get_readable_dataset(dataset_id, request.auth)
     types = get_column_types(dataset)
     if types is None:
         raise HttpError(409, "Perfile o dataset antes de consultar")

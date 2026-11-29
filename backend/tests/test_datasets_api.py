@@ -10,7 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from analytics.runtime import dataframe_cache
 from datasets.models import Dashboard, Dataset, DatasetColumn, DatasetColumnTopValue, DatasetProfile
-from tests.conftest import ApiClient, logged_client, make_user
+from tests.conftest import ApiClient, logged_client, make_outsider, make_user
 
 User = get_user_model()
 pytestmark = pytest.mark.django_db
@@ -106,7 +106,7 @@ def test_upload_e_exclusao_exigem_o_token_csrf(dono, minio):
 def test_upload_guarda_o_arquivo_no_minio_com_nome_gerado_pelo_servidor(cliente, dono, minio):
     resposta = enviar(cliente, "meu arquivo.csv")
     assert resposta.status_code == 201
-    assert resposta.json() == {"id": resposta.json()["id"], "original_name": "meu arquivo.csv", "format": ".csv", "size_bytes": len(CSV), "created_at": None, "profiled": False, "description": "", "is_favorite": False}
+    assert resposta.json() == {"id": resposta.json()["id"], "original_name": "meu arquivo.csv", "format": ".csv", "size_bytes": len(CSV), "created_at": None, "profiled": False, "description": "", "is_favorite": False, "owner": "dono", "can_edit": True}
     (bucket, chave), conteudo = next(iter(minio.objects.items()))
     assert bucket == "bucket-de-teste" and re.fullmatch(r"[0-9a-f]{32}\.csv", chave) and conteudo == CSV  # nunca o nome do usuário
     assert Dataset.objects.get().owner == dono
@@ -210,7 +210,7 @@ def test_upload_sem_o_campo_file_da_422(cliente):
 
 def test_lista_so_os_meus_datasets_do_mais_novo_para_o_mais_antigo(cliente, dono):
     primeiro, segundo = enviar(cliente, "a.csv").json()["id"], enviar(cliente, "b.csv").json()["id"]
-    outro = logged_client(make_user("outro"))
+    outro = logged_client(make_outsider("outro"))
     enviar(outro, "alheio.csv")
     cliente.post(f"/datasets/{primeiro}/profile")
 
@@ -275,7 +275,7 @@ def test_transacao_desfeita_nao_apaga_o_arquivo_no_minio(dataset_id, minio, djan
 
 @pytest.mark.parametrize("metodo, sufixo", [("delete", ""), ("post", "/profile"), ("get", "/profile"), ("get", "/sample")])
 def test_dataset_de_outro_usuario_ou_inexistente_da_404_igual(dataset_id, metodo, sufixo):
-    invasor = logged_client(make_user("invasor"))
+    invasor = logged_client(make_outsider("invasor"))
     alheio = getattr(invasor, metodo)(f"/datasets/{dataset_id}{sufixo}")
     inexistente = getattr(invasor, metodo)(f"/datasets/99999999{sufixo}")
     assert alheio.status_code == inexistente.status_code == 404
@@ -394,7 +394,7 @@ def test_editar_recusa_nome_vazio_e_textos_longos(cliente, dataset_id, corpo):
 
 def test_editar_recusa_campos_desconhecidos_e_dataset_de_outra_pessoa(cliente, dataset_id):
     assert cliente.patch(f"/datasets/{dataset_id}", json={"format": ".xlsx"}).status_code == 422
-    outro = logged_client(make_user("outro"))
+    outro = logged_client(make_outsider("outro"))
     assert outro.patch(f"/datasets/{dataset_id}", json={"name": "meu"}).status_code == 404
 
 
@@ -410,7 +410,7 @@ def test_download_devolve_o_arquivo_original_com_nome_e_tipo(cliente, dataset_id
 
 
 def test_download_de_dataset_de_outra_pessoa_da_404(cliente, dataset_id):
-    assert logged_client(make_user("outro")).get(f"/datasets/{dataset_id}/download").status_code == 404
+    assert logged_client(make_outsider("outro")).get(f"/datasets/{dataset_id}/download").status_code == 404
 
 
 # ---------- linhas paginadas e ordenáveis ----------
@@ -430,4 +430,4 @@ def test_rows_pagina_e_ordena_o_arquivo_inteiro(cliente, dataset_id):
 def test_rows_limita_a_pagina_e_recusa_coluna_inexistente(cliente, dataset_id):
     assert cliente.get(f"/datasets/{dataset_id}/rows", {"limit": 5000}).json()["limit"] == 100
     assert cliente.get(f"/datasets/{dataset_id}/rows", {"sort_by": "nao_existe"}).status_code == 400
-    assert logged_client(make_user("outro")).get(f"/datasets/{dataset_id}/rows").status_code == 404
+    assert logged_client(make_outsider("outro")).get(f"/datasets/{dataset_id}/rows").status_code == 404

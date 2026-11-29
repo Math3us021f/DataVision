@@ -21,6 +21,13 @@ Mapa: [[INDEX_OBSIDIAN]] · Estado: [[STATUS]]
 - Nuvem só depois do MVP; avaliação preliminar: container Django com Supabase (Vercel limita o corpo da requisição a 4,5 MB). [[ROTEIRO]]
 - Documentos antigos movidos para `docs/arquivo/`. [[INDEX_OBSIDIAN]]
 
+## Organizações (M1, 2026-11-29)
+- Uma organização por usuário (`User.organization`), sem tabela de vínculo; o dataset segue a organização do autor. [[2026-11-29-conectores-de-dados-design]]
+- Cliente: 1 admin e 2 usuários ativos; DataVision sem limite e dona dos dados antigos. Limites são campos da organização. [[ROTEIRO]]
+- Colegas veem os dados da empresa; alteram o autor e o admin da empresa. [[ROTEIRO]]
+- Admin da empresa cria, desativa e redefine senha das contas dela; excluir conta e alterar e-mail são da plataforma. [[ROTEIRO]]
+- Admin da plataforma lê dados de qualquer empresa, sem alterar, com auditoria por dataset e hora. [[ROTEIRO]]
+
 ## Segurança
 - Autorização no backend; sem cadastro público. [[CLAUDE]]
 - 2026-10-24: aplicação usa usuário de banco com privilégios limitados. [[escopo_e_roteiro]]

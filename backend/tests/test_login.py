@@ -106,7 +106,7 @@ def test_me_devolve_so_o_necessario(client, user):
     login(client)
     corpo = client.get("/me").json()
     assert corpo == {
-        "username": "maria", "is_admin": False, "display_name": None, "avatar_color": None,
+        "username": "maria", "is_admin": False, "is_org_admin": False, "organization": "DataVision", "display_name": None, "avatar_color": None,
         "email_masked": None, "idle_timeout_seconds": 900,
     }  # sem hash de senha, sem chave de sessão
 

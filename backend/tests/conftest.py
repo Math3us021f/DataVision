@@ -97,6 +97,13 @@ def make_user(username, password=PASSWORD, **fields):
     return get_user_model().objects.create_user(username, password, **fields)
 
 
+def make_outsider(username, **fields):
+    """Alguém de outra empresa."""
+    from accounts.models import Organization
+
+    return make_user(username, organization=Organization.objects.get_or_create(name=f"Empresa de {username}")[0], **fields)
+
+
 def logged_client(user):
     """Cliente já logado. `force_login` não grava as anotações da nossa política de sessão (start, act, v), então elas
     são gravadas aqui, como o login de verdade faz; sem isso a sessão seria "inicializada" só na primeira chamada."""

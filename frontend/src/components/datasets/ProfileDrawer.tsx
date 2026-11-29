@@ -131,10 +131,10 @@ export function ProfileDrawer({
             <SmartLink href={`/app/datasets/${dataset.id}/dashboard`} className={buttonStyles({ variant: "secondary" })}>
               <LayoutDashboard className="size-4" /> Abrir dashboard
             </SmartLink>
-            <button type="button" id="profile-recalculate" onClick={calculate} disabled={calculating} className={buttonStyles({ variant: "primary" })}>
+            {dataset?.can_edit && <button type="button" id="profile-recalculate" onClick={calculate} disabled={calculating} className={buttonStyles({ variant: "primary" })}>
               {calculating ? <Loader2 className="size-4 animate-spin" /> : profile.kind === "empty" ? <ChartColumn className="size-4" /> : <RefreshCw className="size-4" />}
               {calculating ? "Calculando…" : profile.kind === "empty" ? "Calcular perfil" : "Recalcular"}
-            </button>
+            </button>}
           </>
         )
       }
