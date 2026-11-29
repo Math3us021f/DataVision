@@ -1,4 +1,4 @@
-# RASCUNHO DE PRODUÇÃO — NÃO APROVADO. Ver docs/etapa12_validacao_mvp.md, seção 5.
+# RASCUNHO DE PRODUÇÃO — NÃO APROVADO. Ver docs/arquivo/etapa12_validacao_mvp.md, seção 5.
 # Só deve ser usado no servidor depois de: snapshot da VM, backup, decisões da seção 6 e aprovação explícita.
 #
 # Diferenças em relação ao compose.yaml (desenvolvimento):

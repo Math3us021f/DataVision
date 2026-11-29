@@ -1,11 +1,11 @@
 # DataVision
 
 SaaS de aprendizado: recebe arquivos de dados, realiza análises automáticas e gera dashboards.
-Regras de desenvolvimento completas em [CLAUDE.md](CLAUDE.md). Roteiro de etapas em [docs/escopo_e_roteiro.md](docs/escopo_e_roteiro.md). Exemplos de uso manual da API em [docs/testes_manuais.md](docs/testes_manuais.md).
+Regras de desenvolvimento completas em [CLAUDE.md](CLAUDE.md). Roteiro do MVP em [docs/ROTEIRO.md](docs/ROTEIRO.md). Exemplos de uso manual da API em [docs/testes_manuais.md](docs/testes_manuais.md).
 
 ## Status atual
 
-Etapas 0 a 11 concluídas: DataVision Admin + datasets (MinIO) + perfilamento + dashboards automáticos e personalizáveis (regras determinísticas em Python, gráficos com Apache ECharts), login em dois passos por e-mail e sessão com expiração por inatividade. **O backend foi migrado do FastAPI para Django** (plano e decisões em [docs/migracao_django.md](docs/migracao_django.md)); a interface é toda em React. Testado: testes de integração do Django (`pytest`) e 100 de interface (Playwright). Etapa 12 (validação do MVP e planejamento de deploy) em andamento: ver [docs/etapa12_validacao_mvp.md](docs/etapa12_validacao_mvp.md).
+Base pronta: administração, upload de CSV/Excel, perfilamento, dashboards automáticos e personalizáveis, login em dois passos e sessão com expiração. Backend em Django ([histórico da migração](docs/arquivo/migracao_django.md)) e interface em React. Próximo: primeiro MVP, em [docs/ROTEIRO.md](docs/ROTEIRO.md).
 
 ## Estrutura
 
@@ -22,7 +22,7 @@ docs/       Roteiro, decisões, plano de deploy e exemplos de uso
 - Windows + Docker Desktop (containers Linux).
 - Python 3.13 dentro do container (não é necessário instalar no Windows).
 - PostgreSQL como serviço separado (`db`) no Docker Compose; MinIO (`minio`) para os arquivos; Mailpit (`mailpit`) para os e-mails de desenvolvimento.
-- Dependências em `backend/requirements.txt` (versões exatas); `backend/constraints.txt` fixa também as indiretas, para o build ser reproduzível. Rascunho de produção (não aprovado) em `compose.prod.yaml` — ver `docs/etapa12_validacao_mvp.md`.
+- Dependências em `backend/requirements.txt` (versões exatas); `backend/constraints.txt` fixa também as indiretas, para o build ser reproduzível. Rascunho de produção (não aprovado) em `compose.prod.yaml` — ver `docs/arquivo/etapa12_validacao_mvp.md`.
 
 ## Configurar variáveis de ambiente
 

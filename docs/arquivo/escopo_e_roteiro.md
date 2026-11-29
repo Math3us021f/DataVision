@@ -4,7 +4,7 @@
 
 ## Escopo
 
-DataVision Admin (primeira entrega) + módulo de análise de dados (posterior). Arquitetura atual (desde 2026-11-02): Django 5.2 + Django Ninja, PostgreSQL, MinIO, psutil, interface React, Docker/Docker Compose. (Nas etapas anteriores o backend era FastAPI + SQLite; ver docs/migracao_django.md.) Regras completas em [../CLAUDE.md](../CLAUDE.md).
+DataVision Admin (primeira entrega) + módulo de análise de dados (posterior). Arquitetura atual (desde 2026-11-02): Django 5.2 + Django Ninja, PostgreSQL, MinIO, psutil, interface React, Docker/Docker Compose. (Nas etapas anteriores o backend era FastAPI + SQLite; ver docs/migracao_django.md.) Regras completas em [../../CLAUDE.md](../../CLAUDE.md).
 
 ## Status das etapas
 

@@ -15,6 +15,12 @@ Mapa: [[INDEX_OBSIDIAN]] · Estado: [[STATUS]]
 - 2026-10-24: cada usuário é dono dos próprios datasets (CSV/Excel, até 10 MB). [[escopo_e_roteiro]]
 - 2026-11-02: análise e dashboards só por regras determinísticas; sem IA generativa. [[escopo_e_roteiro]]
 
+## Produto e MVP (2026-11-29)
+- Deploy no servidor Ubuntu adiado; o MVP roda só local. [[ROTEIRO]]
+- MVP pelo caminho A: organizações, conector, Google Drive, exportação e revisão de segurança. [[2026-11-29-conectores-de-dados-design]]
+- Nuvem só depois do MVP; avaliação preliminar: container Django com Supabase (Vercel limita o corpo da requisição a 4,5 MB). [[ROTEIRO]]
+- Documentos antigos movidos para `docs/arquivo/`. [[INDEX_OBSIDIAN]]
+
 ## Segurança
 - Autorização no backend; sem cadastro público. [[CLAUDE]]
 - 2026-10-24: aplicação usa usuário de banco com privilégios limitados. [[escopo_e_roteiro]]

@@ -4,26 +4,24 @@ Comece aqui e em [[STATUS]]. Abra os demais só se a tarefa exigir.
 
 ## Memória
 - [[STATUS]]: estado atual e próximo passo
+- [[ROTEIRO]]: seções do primeiro MVP e estratégia
 - [[DECISIONS]]: decisões técnicas e de arquitetura
 
 ## Documentos
 - [[CLAUDE]]: regras de desenvolvimento e segurança
 - [[README]]: estrutura e comandos (subir, testar, encerrar)
-- [[escopo_e_roteiro]]: histórico detalhado das etapas (grande; busque o trecho)
-- [[migracao_django]]: decisões e aprendizados da migração do backend
-- [[etapa12_validacao_mvp]]: segurança, plano de deploy (rascunho) e pendências
-- [[inventario_ubuntu]]: roteiro do inventário somente leitura do servidor
+- [[2026-11-29-conectores-de-dados-design]]: projeto dos conectores e da entrega dos dashboards
 - [[testes_manuais]]: exemplos de `curl` por endpoint
-- [[revisao_seguranca_2026-11-29]]: seis correções de segurança e o que não foi revisado
+- [[revisao_seguranca_2026-11-29]]: correções de segurança e o que não foi revisado
 
-## Em `.claude/` (o Obsidian não mostra pastas com ponto, por isso sem links)
-- `.claude/skills/`: skills `datavision-step`, `datavision-security`, `datavision-test`
-- `.claude/architecture.md`: **desatualizado** (cita FastAPI e JS puro)
-- `.claude/checklist.md`: **desatualizado** (cita FastAPI e Ubuntu 24.04)
+## Arquivo (`docs/arquivo/`): histórico, pode estar desatualizado
+- [[escopo_e_roteiro]]: etapas 0 a 12 em detalhe (grande; busque o trecho)
+- [[migracao_django]]: decisões e aprendizados da migração do backend
+- [[etapa12_validacao_mvp]]: validação e plano de deploy no Ubuntu (não executado)
+- [[inventario_ubuntu]]: roteiro do inventário do servidor
 
-## Outros trechos desatualizados
-- [[escopo_e_roteiro]]: "Riscos e pendências conhecidos" é antigo
-- [[migracao_django]]: "Como rodar" é da fase de convivência; use o [[README]]
+## Fora do Obsidian
+- `.claude/skills/`: `datavision-step`, `datavision-security`, `datavision-test`
 
 ## Sigilo
 Os documentos de instalação do servidor em `docs/` e os arquivos `.env` contêm segredos: não ler, copiar, linkar, sincronizar nem publicar.

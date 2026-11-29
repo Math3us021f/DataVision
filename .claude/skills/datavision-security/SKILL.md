@@ -1,6 +1,6 @@
 ---
 name: datavision-security
-description: Revisa e orienta a segurança do DataVision, incluindo autenticação, sessões, RBAC, SQLite, uploads, MinIO, logs, métricas e explorador de arquivos. Use ao implementar ou modificar funcionalidades que envolvam acesso, dados, permissões, arquivos, segredos ou infraestrutura.
+description: Revisa e orienta a segurança do DataVision, incluindo autenticação, sessões, RBAC, PostgreSQL, uploads, MinIO, logs, métricas e explorador de arquivos. Use ao implementar ou modificar funcionalidades que envolvam acesso, dados, permissões, arquivos, segredos ou infraestrutura.
 ---
 
 # DataVision Security — Segurança por padrão
@@ -96,7 +96,7 @@ Não presuma que MinIO está configurado de determinada forma. Inspecione a conf
 
 ## 7. Banco de dados
 
-Para SQLite e demais bancos utilizados no projeto:
+Para PostgreSQL e demais bancos utilizados no projeto:
 
 - Utilize consultas parametrizadas ou mecanismos equivalentes do ORM.
 - Não concatene entradas do usuário em comandos SQL.

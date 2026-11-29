@@ -5,7 +5,7 @@
 # Cria o usuário de privilégio limitado que a aplicação usa (APP_DB_USER), separado
 # do usuário superusuário/manutenção (POSTGRES_USER). Isso reproduz, num volume
 # novo, o que foi feito manualmente via psql num volume já existente em 2026-10-24
-# (ver docs/escopo_e_roteiro.md, Etapa 8).
+# (ver docs/arquivo/escopo_e_roteiro.md, Etapa 8).
 set -e
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL

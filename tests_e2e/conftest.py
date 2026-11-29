@@ -2,7 +2,7 @@
 
 Roda num serviço Docker separado (`e2e`, profile `test`), contra a aplicação
 real já de pé (serviço `app`), pela rede interna do Compose — nunca contra
-mocks. Ver `docs/escopo_e_roteiro.md` (Etapa 5 do plano de interface).
+mocks. Ver `docs/arquivo/escopo_e_roteiro.md` (Etapa 5 do plano de interface).
 """
 
 import os

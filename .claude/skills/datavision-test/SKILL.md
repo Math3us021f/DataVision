@@ -43,7 +43,7 @@ Verifique se componentes funcionam corretamente em conjunto.
 
 Exemplos:
 
-- API e banco SQLite.
+- API e banco PostgreSQL.
 - Serviço de autenticação e armazenamento de usuários.
 - Backend e MinIO.
 - Leitura e processamento de arquivos.

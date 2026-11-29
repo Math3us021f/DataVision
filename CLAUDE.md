@@ -1,13 +1,13 @@
 # CLAUDE.md — Regras de desenvolvimento do DataVision
 
 > Este arquivo define as regras de trabalho para o Claude Code neste repositório.
-> O escopo funcional e o roteiro detalhado ficam em `docs/escopo_e_roteiro.md`.
+> O roteiro do MVP fica em `docs/ROTEIRO.md`.
 
 ## 1. Contexto do projeto
 
-O DataVision é um projeto de aprendizado e desenvolvimento de um SaaS que recebe arquivos de dados, realiza análises automáticas e gera dashboards intuitivos.
+O DataVision é um projeto de aprendizado e desenvolvimento de um SaaS que lê planilhas onde a empresa já as guarda (upload ou Google Drive), realiza análises automáticas e gera dashboards intuitivos, que podem ser exportados.
 
-O desenvolvimento será feito inicialmente no Windows, utilizando Docker para executar a aplicação em um container Linux. Após a implementação e validação do MVP, será planejada a implantação no Ubuntu Server.
+O desenvolvimento será feito inicialmente no Windows, utilizando Docker para executar a aplicação em um container Linux. O MVP roda só na máquina local. A implantação (nuvem ou servidor) será planejada depois dele.
 
 ### Ambientes do projeto
 
@@ -23,7 +23,7 @@ O desenvolvimento será feito inicialmente no Windows, utilizando Docker para ex
 - Testes executados preferencialmente dentro do mesmo ambiente Python utilizado pela aplicação.
 - Banco de dados: PostgreSQL em container Docker (serviço `db` no Compose), com volume persistente.
 
-**Produção futura:**
+**Servidor Ubuntu (deploy adiado em 2026-11-29; as restrições sobre ele continuam valendo):**
 
 - Ubuntu Server 26.04 LTS (confirmado no inventário de 2026-11-02; é uma VM VirtualBox, com rede host-only + NAT).
 - Python 3.13 dentro do ambiente de execução da aplicação.
@@ -38,18 +38,18 @@ Não criar uma `venv` local no Windows para executar a aplicação quando o ambi
 
 O usuário está aprendendo Python, Docker e Linux. O objetivo é desenvolver autonomia para compreender, testar e manter o projeto, e não apenas receber código pronto.
 
-A primeira entrega funcional é o **DataVision Admin**. O módulo de análise de dados será implementado posteriormente.
+O DataVision Admin e o módulo de análise já existem; o primeiro MVP é o descrito em `docs/ROTEIRO.md`.
 
 ## 2. Documentos de referência
 
 Antes de iniciar uma tarefa:
 
 1. Leia este `CLAUDE.md`.
-2. Leia `docs/escopo_e_roteiro.md`, se estiver disponível.
+2. Leia `docs/ROTEIRO.md`.
 3. Consulte o `README.md` para entender a estrutura e os comandos existentes.
 4. Inspecione o código, os arquivos de configuração e o estado atual do projeto antes de propor mudanças.
 
-Os documentos de instalação do ambiente Ubuntu estão em `docs/` deste projeto (`1-Instalação e Configuração inicial.md` e `2-Instalação Python_Docker_MinIO.md`). Eles ficam no `.gitignore` porque contêm credenciais em texto puro: nunca os commite nem reproduza seus valores. O inventário real do servidor e o plano de deploy estão em `docs/etapa12_validacao_mvp.md`.
+Os documentos de instalação do ambiente Ubuntu estão em `docs/` deste projeto (`1-Instalação e Configuração inicial.md` e `2-Instalação Python_Docker_MinIO.md`). Eles ficam no `.gitignore` porque contêm credenciais em texto puro: nunca os commite nem reproduza seus valores. O inventário do servidor e o plano de deploy não executado estão em `docs/arquivo/etapa12_validacao_mvp.md`.
 
 Não presuma que os serviços descritos na documentação continuam exatamente no mesmo estado. Confirme informações importantes antes de planejar o deploy.
 
@@ -59,24 +59,21 @@ Ao concluir uma etapa, atualize a documentação pertinente sem duplicar conteú
 
 ### Memória do projeto (Obsidian)
 
-- Antes de varrer vários arquivos, consulte `docs/INDEX_OBSIDIAN.md` e `docs/STATUS.md`; abra os demais (inclusive `docs/escopo_e_roteiro.md`) só se a tarefa exigir.
+- Antes de varrer vários arquivos, consulte `docs/INDEX_OBSIDIAN.md` e `docs/STATUS.md`; abra os demais (inclusive o histórico em `docs/arquivo/`) só se a tarefa exigir.
 - Ao concluir uma etapa ou decisão, atualize `docs/STATUS.md` e `docs/DECISIONS.md`.
 - Em documentação nova, use wikilinks `[[...]]` entre os documentos.
 - Não leia nem copie os documentos de instalação do Ubuntu ou arquivos `.env` para a memória. O repositório é público: nada de IPs, usuários ou detalhes sensíveis do servidor.
 
 ## 3. Escopo e prioridades
 
-Siga a ordem das etapas definida em `docs/escopo_e_roteiro.md`, quando esse documento estiver disponível.
+Siga a ordem das seções definida em `docs/ROTEIRO.md`.
 
 Prioridades:
 
-1. Preparar um ambiente de desenvolvimento reproduzível com Docker.
-2. Estabelecer uma estrutura mínima, versionada e segura.
-3. Implementar uma pequena funcionalidade por vez.
-4. Testar a funcionalidade e os casos de falha.
-5. Atualizar a documentação e registrar decisões.
-6. Validar o MVP localmente antes de planejar a implantação.
-7. Inspecionar a infraestrutura Ubuntu antes de qualquer mudança de produção.
+1. Uma seção do MVP por vez, com funcionalidades pequenas.
+2. Testar a funcionalidade e os casos de falha.
+3. Atualizar a documentação e registrar decisões.
+4. Validar o MVP localmente antes de planejar a implantação.
 
 ### Fora do MVP inicial, salvo autorização explícita
 
@@ -162,10 +159,11 @@ O usuário quer aprender durante a implementação.
 
 Mantenha a arquitetura simples.
 
-- **Django (5.2 LTS) + Django Ninja:** backend e endpoints HTTP em JSON (migrado do FastAPI em 2026-11-02; ver `docs/migracao_django.md`).
+- **Django (5.2 LTS) + Django Ninja:** backend e endpoints HTTP em JSON (migrado do FastAPI em 2026-11-02; ver `docs/arquivo/migracao_django.md`).
 - **React + TypeScript (Vite, Tailwind, ECharts):** interface, em `frontend/`; o servidor só entrega a casca e a API.
-- **PostgreSQL:** usuários, perfis, permissões, metadados e auditoria. Roda como serviço próprio no Docker Compose, sem porta pública, com usuário de aplicação de privilégios limitados. (Decisão revisada em 2026-10-24: substitui a escolha original de SQLite — ver `docs/escopo_e_roteiro.md`. Modelo de dados permanece com usuários individuais, sem organizações/multi-tenant por enquanto.)
-- **MinIO:** armazenamento de arquivos originais.
+- **PostgreSQL:** usuários, perfis, permissões, metadados e auditoria. Roda como serviço próprio no Docker Compose, sem porta pública, com usuário de aplicação de privilégios limitados. (Decisão revisada em 2026-10-24: substitui a escolha original de SQLite — ver `docs/arquivo/escopo_e_roteiro.md`. Em 2026-11-29 as organizações entraram no MVP, seção M1.)
+- **MinIO:** armazenamento dos arquivos enviados por upload.
+- **Conectores:** fontes de dados do cliente (upload hoje; Google Drive na seção M3).
 - **psutil:** métricas de CPU, memória, disco e rede.
 - **Docker:** ambiente de desenvolvimento reproduzível e execução da aplicação.
 - **Docker Compose:** configuração e execução dos serviços necessários.
@@ -266,7 +264,7 @@ Não execute várias etapas independentes em sequência sem apresentar os result
 
 ## 10. Atualização da documentação
 
-Ao concluir uma etapa, atualize `docs/escopo_e_roteiro.md` e/ou `README.md` quando necessário.
+Ao concluir uma etapa, atualize `docs/ROTEIRO.md` e/ou `README.md` quando necessário.
 
 Registre:
 
@@ -285,84 +283,18 @@ O `README.md` deve conter instruções atualizadas para preparar o ambiente, con
 
 Sempre que uma etapa adicionar ou alterar um endpoint da API, registre em `docs/testes_manuais.md` um exemplo de `curl` (ou comando equivalente) para testá-lo manualmente, incluindo o caso de sucesso e pelo menos um caso de erro relevante (ex: acesso negado). Valide o exemplo contra a aplicação real antes de registrá-lo — não documentar um comando que não foi executado.
 
-## 11. Roteiro inicial autorizado
+## 11. Roteiro autorizado
 
-O desenvolvimento será realizado inicialmente no Windows com Docker. O inventário do Ubuntu será feito antes do deploy, e não é necessário bloquear o desenvolvimento local aguardando esse inventário.
+As etapas 0 a 11 (ambiente, autenticação, usuários, métricas, logs, arquivos, upload, perfil e dashboards) estão concluídas; a etapa 12 foi encerrada sem deploy. Histórico em `docs/arquivo/escopo_e_roteiro.md`.
 
-### Etapa 0 — Preparação do ambiente local
+Seções do MVP, detalhadas em `docs/ROTEIRO.md`:
 
-Verificar, sem modificar recursos existentes desnecessariamente:
-
-- estado do Docker Desktop e Docker Compose;
-- caminho e conteúdo atual do projeto;
-- existência de Git e estado do repositório;
-- conteúdo dos documentos de referência;
-- arquivos existentes que possam ser preservados.
-
-Não sobrescrever arquivos existentes sem inspecioná-los.
-
-### Etapa 1 — Estrutura mínima do projeto
-
-Preparar os arquivos essenciais, conforme a necessidade observada:
-
-- `Dockerfile`;
-- `compose.yaml`;
-- `requirements.txt`;
-- `.dockerignore`;
-- `.gitignore`;
-- `README.md`;
-- `backend/` (projeto Django);
-- diretório `tests/`.
-
-Manter o `CLAUDE.md` e os documentos existentes, atualizando-os de forma pontual quando necessário.
-
-### Etapa 2 — Aplicação web mínima
-
-- Construir a imagem Linux com Python 3.13.
-- Instalar as dependências declaradas.
-- Executar a aplicação (Django, gunicorn em produção) no container como usuário não privilegiado.
-- Criar um endpoint simples de verificação de saúde.
-- Validar o acesso local, os logs e o encerramento do serviço.
-
-### Etapa 3 — Autenticação e autorização
-
-Implementar login, logout, sessões e controle de acesso. Testar usuários anônimos, credenciais inválidas, expiração de sessão e permissões.
-
-### Etapa 4 — Gestão de usuários e auditoria
-
-Implementar criação de usuários por administradores, ativação/desativação, perfis, permissões e registro de ações administrativas.
-
-### Etapa 5 — Métricas
-
-Implementar métricas de CPU, memória, disco e rede, diferenciando claramente métricas do container das métricas do host.
-
-### Etapa 6 — Estado de serviços e logs
-
-Implementar a visualização segura de serviços e logs selecionados, sem conceder acesso arbitrário ao sistema operacional.
-
-### Etapa 7 — Explorador de arquivos
-
-Implementar navegação somente leitura em diretórios autorizados, com testes de path traversal, symlinks e bloqueio de arquivos sensíveis.
-
-### Etapa 8 — Estabilização do DataVision Admin
-
-Revisar segurança, testes, interface, documentação, logs, sessões e persistência. Corrigir falhas antes de iniciar o módulo de análise.
-
-### Etapa 9 — Recepção e armazenamento de arquivos
-
-Implementar upload de CSV e Excel, validação de tamanho e formato, e armazenamento dos arquivos originais no MinIO de teste.
-
-### Etapa 10 — Perfilamento de dados
-
-Detectar colunas e tipos, calcular estatísticas, identificar valores ausentes, duplicidades e inconsistências.
-
-### Etapa 11 — Dashboards automáticos
-
-Implementar geração de dashboards por regras Python. A introdução de IA generativa só deverá ser considerada após validar o fluxo determinístico.
-
-### Etapa 12 — Validação do MVP e planejamento de deploy
-
-Executar os testes finais, revisar segurança, configurações, persistência e documentação. Inspecionar o Ubuntu Server e o MinIO existentes, planejar a implantação e documentar como reverter alterações.
+- **M0:** documentação e limpeza.
+- **M1:** organizações, com isolamento entre empresas.
+- **M2:** peça de conector, com o upload atual.
+- **M3:** Google Drive.
+- **M4:** exportação em PDF, PNG e CSV.
+- **M5:** revisão de segurança completa.
 
 ### Restrições para o Ubuntu
 

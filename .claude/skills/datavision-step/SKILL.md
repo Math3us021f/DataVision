@@ -22,7 +22,7 @@ Ambiente planejado:
 - Python 3.13 dentro do container.
 - FastAPI para a API e backend.
 - HTML, CSS e JavaScript para a interface inicial.
-- SQLite para dados administrativos do MVP.
+- PostgreSQL para dados administrativos do MVP.
 - MinIO para armazenar os arquivos originais.
 - pytest para testes.
 - Ubuntu Server 24.04 como ambiente de implantação futura.
