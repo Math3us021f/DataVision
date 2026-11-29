@@ -26,6 +26,7 @@ Mapa: [[INDEX_OBSIDIAN]] · Estado: [[STATUS]]
 - Cliente: 1 admin e 2 usuários ativos; DataVision sem limite e dona dos dados antigos. Limites são campos da organização. [[ROTEIRO]]
 - Colegas veem os dados da empresa; alteram o autor e o admin da empresa. [[ROTEIRO]]
 - Admin da empresa cria, desativa e redefine senha das contas dela; excluir conta e alterar e-mail são da plataforma. [[ROTEIRO]]
+- Só o admin da plataforma muda a organização/papel de uma conta; quem tem datasets não muda de empresa. [[ROTEIRO]]
 - Admin da plataforma lê dados de qualquer empresa, sem alterar, com auditoria por dataset e hora. [[ROTEIRO]]
 
 ## Segurança

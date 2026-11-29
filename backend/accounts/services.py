@@ -144,6 +144,28 @@ def users_summary(actor: User) -> dict:
     )
 
 
+def set_user_organization(admin: User, user_id: int, organization_id: int, is_org_admin: bool) -> dict:
+    """Só a plataforma. Quem tem datasets não muda de empresa: eles seguem o autor e passariam para a outra."""
+    with transaction.atomic():
+        user = get_user_or_404(admin, user_id)
+        organization = _target_organization(admin, organization_id)
+        moving = organization.pk != user.organization_id
+        if moving and user.is_admin:
+            raise HttpError(400, "Administrador da plataforma fica na organização DataVision.")
+        if moving and user.datasets.exists():
+            raise HttpError(409, "Este usuário tem datasets na organização atual. Exclua-os antes de movê-lo.")
+        if not moving and is_org_admin == user.is_org_admin:
+            return public_user(user)
+        if user.is_active:
+            _ensure_seat(organization.pk, is_org_admin)
+        role = "admin da empresa" if is_org_admin else "usuário"
+        details = f"{user.organization.name} → {organization.name} ({role})"
+        user.organization, user.is_org_admin = organization, is_org_admin
+        user.save(update_fields=["organization", "is_org_admin"])
+        log_action(admin, AuditLog.Action.CHANGE_ORGANIZATION, target=user, details=details)
+    return public_user(user)
+
+
 def set_user_active(admin: User, user_id: int, is_active: bool) -> dict:
     if user_id == admin.pk and not is_active:
         raise HttpError(400, "Você não pode desativar a própria conta")

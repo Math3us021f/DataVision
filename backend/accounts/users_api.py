@@ -86,6 +86,16 @@ def set_user_active(request, user_id: int, data: UpdateActiveIn):
     return services.set_user_active(request.auth, user_id, data.is_active)
 
 
+class UpdateOrganizationIn(Schema):
+    organization_id: int
+    is_org_admin: bool = False
+
+
+@router.patch("/users/{int:user_id}/organization", auth=admin, response=UserOut, summary="Muda a organização e o papel")
+def set_user_organization(request, user_id: int, data: UpdateOrganizationIn):
+    return services.set_user_organization(request.auth, user_id, data.organization_id, data.is_org_admin)
+
+
 @router.delete("/users/{int:user_id}", auth=admin, response={204: None}, summary="Exclui um usuário")
 def delete_user(request, user_id: int, force: bool = False):
     services.delete_user(request.auth, user_id, force)

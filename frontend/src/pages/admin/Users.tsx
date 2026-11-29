@@ -1,9 +1,10 @@
-import { KeyRound, Mail, Plus, Power, ShieldCheck, Trash2, UserCheck, UserX, Users as UsersIcon, type LucideIcon } from "lucide-react";
+import { Building2, KeyRound, Mail, Plus, Power, ShieldCheck, Trash2, UserCheck, UserX, Users as UsersIcon, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { AdminEmailDialog } from "@/components/admin/AdminEmailDialog";
 import { AdminPage, EmptyState, ErrorPanel } from "@/components/admin/AdminPage";
 import { CreateUserDrawer } from "@/components/admin/CreateUserDrawer";
+import { OrganizationDialog } from "@/components/admin/OrganizationDialog";
 import { Pagination } from "@/components/admin/Pagination";
 import { ResetPasswordDialog } from "@/components/admin/ResetPasswordDialog";
 import { SearchBox } from "@/components/admin/SearchBox";
@@ -65,6 +66,7 @@ export default function Users({ me }: { me: Me }) {
   const [creating, setCreating] = useState(false);
   const [resetting, setResetting] = useState<UserRow | null>(null);
   const [emailTarget, setEmailTarget] = useState<UserRow | null>(null);
+  const [moving, setMoving] = useState<UserRow | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
   const summary = useApi<UsersSummary>("/users/summary");
@@ -415,6 +417,7 @@ export default function Users({ me }: { me: Me }) {
                           <span className="block text-right text-muted">—</span>
                         ) : (
                           <div className="flex items-center justify-end gap-0.5">
+                            {me.is_admin && <RowButton label={`Organização de ${user.username}`} icon={Building2} onClick={() => setMoving(user)} />}
                             {me.is_admin && <RowButton label={`E-mail de ${user.username}`} icon={Mail} onClick={() => setEmailTarget(user)} />}
                             <RowButton label={`Redefinir senha de ${user.username}`} icon={KeyRound} onClick={() => setResetting(user)} />
                             {user.is_active ? (
@@ -450,6 +453,15 @@ export default function Users({ me }: { me: Me }) {
         onCreated={(user) => {
           setCreating(false);
           toast(`Usuário "${user.username}" criado.`);
+          refresh();
+        }}
+      />
+      <OrganizationDialog
+        user={moving}
+        onClose={() => setMoving(null)}
+        onDone={(user) => {
+          setMoving(null);
+          toast(`"${user.username}" agora está em ${user.organization}.`);
           refresh();
         }}
       />

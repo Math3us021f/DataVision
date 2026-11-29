@@ -62,3 +62,21 @@ def test_suporte_ve_o_dataset_do_cliente_sem_poder_alterar(browser, base_url, lo
         expect(page.locator("#widgets canvas").first).to_be_visible()
     finally:
         context.close()
+
+
+def test_admin_da_plataforma_muda_a_organizacao_de_um_usuario(browser, base_url, logged_in_admin):
+    _, org_id, context = company_admin(browser, base_url, logged_in_admin)
+    context.close()
+    org_name = next(o["name"] for o in logged_in_admin.request.get("/organizations").json() if o["id"] == org_id)
+    username = unique_username("org")
+    assert logged_in_admin.request.post("/users", data={"username": username, "password": PASSWORD}).ok
+
+    page = logged_in_admin
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto("/app/admin/users")
+    page.locator("#users-search").fill(username)
+    page.get_by_role("button", name=f"Organização de {username}").click()
+    page.locator("#move-organization").select_option(str(org_id))
+    page.locator("#move-submit").click()
+    expect(page.locator(f'tr[data-user="{username}"]')).to_contain_text(org_name)
+

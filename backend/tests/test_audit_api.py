@@ -68,7 +68,7 @@ def test_lista_de_acoes_conhecidas(admin_client):
     assert acoes == [
         "create_user", "activate_user", "deactivate_user", "delete_user", "force_delete_user_datasets",
         "reset_password", "change_own_password", "revoke_other_sessions", "change_own_email", "admin_change_email", "remove_own_email",
-        "create_organization", "support_access",
+        "create_organization", "support_access", "change_organization",
     ]
 
 

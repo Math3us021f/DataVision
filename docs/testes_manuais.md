@@ -100,6 +100,8 @@ curl -s -b a.txt -X POST http://localhost:8000/users -H "Content-Type: applicati
   -d '{"username":"acme_chefe","password":"UMA_SENHA_FORTE","organization_id":2,"is_org_admin":true}'
 curl -s -b c.txt -X POST http://localhost:8000/users -H "Content-Type: application/json" \
   -d '{"username":"acme_ana","password":"UMA_SENHA_FORTE"}'     # nasce na empresa de quem criou
+# mudar organização/papel (só plataforma; 7 = id do usuário). Com datasets ou sem vaga: 409; admin de empresa: 403
+curl -s -b a.txt -X PATCH http://localhost:8000/users/7/organization -H "Content-Type: application/json" -d '{"organization_id":2,"is_org_admin":false}'
 # 3º usuário comum ativo → 409 {"detail":"Limite da organização atingido: 2 usuário(s) ativo(s)."}
 curl -s -b a.txt "http://localhost:8000/datasets?organization_id=2"   # suporte: somente leitura, auditado
 curl -s -b c.txt "http://localhost:8000/datasets?organization_id=1"   # outra empresa: 404

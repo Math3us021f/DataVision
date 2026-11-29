@@ -153,7 +153,7 @@ def test_acoes_de_auditoria_sao_as_mesmas_do_fastapi():
     esperadas = [
         "create_user", "activate_user", "deactivate_user", "delete_user", "force_delete_user_datasets",
         "reset_password", "change_own_password", "revoke_other_sessions", "change_own_email", "admin_change_email", "remove_own_email",
-        "create_organization", "support_access",  # organizações (2026-11)
+        "create_organization", "support_access", "change_organization",  # organizações (2026-11)
     ]  # src/services/audit.py::KNOWN_ACTIONS
     assert [valor for valor, _ in AuditLog.Action.choices] == esperadas
 

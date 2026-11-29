@@ -26,6 +26,7 @@ S3, BigQuery, Fabric, APIs, atualização agendada, cobrança, cadastro público
 ### 1. Organizações (implementado na M1)
 - `Organization` e `User.organization` + `User.is_org_admin`; uma organização por usuário.
 - Cliente: 1 admin e 2 usuários ativos. DataVision sem limite.
+- Só a plataforma move uma conta, e apenas se ela não tiver datasets.
 - Outra organização: `404`. Colega alterando o que não é dele: `403`.
 - `is_admin` é o administrador da plataforma: **lê** dados de qualquer empresa (auditado), não altera.
 

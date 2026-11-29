@@ -151,3 +151,28 @@ def test_me_informa_empresa_e_papel(acme):
     corpo = logged_client(acme["chefe"]).get("/me").json()
     assert (corpo["organization"], corpo["is_org_admin"]) == ("Acme", True)
     assert ApiClient().post("/login", json={"username": "acme_ana", "password": PASSWORD}).status_code == 200
+
+
+def mover(cliente, user, organization, is_org_admin=False):
+    return cliente.patch(f"/users/{user.pk}/organization", json={"organization_id": organization.pk, "is_org_admin": is_org_admin})
+
+
+def test_plataforma_move_usuario_e_define_o_papel(admin_client, acme):
+    pessoa = make_user("solta")
+    assert mover(admin_client, pessoa, acme["org"]).status_code == 409  # Acme já tem 2 usuários
+    nova = Organization.objects.create(name="Nova")
+    resposta = mover(admin_client, pessoa, nova, True)
+    assert (resposta.json()["organization"], resposta.json()["is_org_admin"]) == ("Nova", True)
+    assert AuditLog.objects.get(action="change_organization").details == "DataVision → Nova (admin da empresa)"
+    assert mover(admin_client, acme["ana"], acme["org"], True).status_code == 409  # já há um admin
+
+
+def test_quem_tem_datasets_nao_muda_de_empresa(admin_client, acme, de_ana):
+    assert mover(admin_client, acme["ana"], Organization.objects.create(name="Nova")).status_code == 409
+    assert User.objects.get(pk=acme["ana"].pk).organization == acme["org"]
+
+
+def test_so_a_plataforma_move_e_admin_da_plataforma_nao_sai(admin_client, admin, acme):
+    nova = Organization.objects.create(name="Nova")
+    assert mover(logged_client(acme["chefe"]), acme["ana"], nova).status_code == 403
+    assert mover(admin_client, admin, nova).status_code == 400
