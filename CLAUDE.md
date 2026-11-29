@@ -57,6 +57,13 @@ Se houver contradição entre documentos, explique a divergência. Não escolha 
 
 Ao concluir uma etapa, atualize a documentação pertinente sem duplicar conteúdo desnecessariamente.
 
+### Memória do projeto (Obsidian)
+
+- Antes de varrer vários arquivos, consulte `docs/INDEX_OBSIDIAN.md` e `docs/STATUS.md`; abra os demais (inclusive `docs/escopo_e_roteiro.md`) só se a tarefa exigir.
+- Ao concluir uma etapa ou decisão, atualize `docs/STATUS.md` e `docs/DECISIONS.md`.
+- Em documentação nova, use wikilinks `[[...]]` entre os documentos.
+- Não leia nem copie os documentos de instalação do Ubuntu ou arquivos `.env` para a memória. O repositório é público: nada de IPs, usuários ou detalhes sensíveis do servidor.
+
 ## 3. Escopo e prioridades
 
 Siga a ordem das etapas definida em `docs/escopo_e_roteiro.md`, quando esse documento estiver disponível.

@@ -1,0 +1,25 @@
+# Decisões
+
+Mapa: [[INDEX_OBSIDIAN]] · Estado: [[STATUS]]
+
+## Arquitetura
+- 2026-10-24: PostgreSQL no lugar de SQLite; usuários individuais, sem multi-tenant. [[escopo_e_roteiro]]
+- 2026-10-24: MinIO para arquivos originais; imagem Chainguard; dev separado da produção. [[escopo_e_roteiro]]
+- 2026-11-02: Django 5.2 LTS + Django Ninja substituem FastAPI (mais controle; ORM e migrações). [[migracao_django]]
+- 2026-11-02: Interface em React + TypeScript (Vite, Tailwind, ECharts). [[CLAUDE]]
+- 2026-11-02: gunicorn com 1 processo e 8 threads (limites de taxa vivem na memória). [[migracao_django]]
+- 2026-11-02: WhiteNoise serve os estáticos; sem proxy por enquanto. [[migracao_django]]
+- Docker Compose em dev; arquivo de produção separado. [[etapa12_validacao_mvp]]
+
+## Dados e análise
+- 2026-10-24: cada usuário é dono dos próprios datasets (CSV/Excel, até 10 MB). [[escopo_e_roteiro]]
+- 2026-11-02: análise e dashboards só por regras determinísticas; sem IA generativa. [[escopo_e_roteiro]]
+
+## Segurança
+- Autorização no backend; sem cadastro público. [[CLAUDE]]
+- 2026-10-24: aplicação usa usuário de banco com privilégios limitados. [[escopo_e_roteiro]]
+- 2026-10-24: logs só da própria aplicação; sem socket do Docker. [[escopo_e_roteiro]]
+- 2026-10-24: explorador somente leitura, restrito a uma pasta e a extensões permitidas. [[escopo_e_roteiro]]
+- 2026-11-02: sessão no banco, 8 h no máximo e 15 min de inatividade; CSRF ligado. [[migracao_django]]
+- 2026-11-02: login em dois passos por e-mail; falha no envio bloqueia o login. [[escopo_e_roteiro]] (desativação pela conta adicionada depois: ver `git log`)
+- MVP restrito à rede local; sem exposição pública. [[CLAUDE]]

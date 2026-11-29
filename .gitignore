@@ -30,3 +30,9 @@ frontend/dist/
 backend/static_src/
 backend/staticfiles/
 backend/logs/
+
+# Configurações locais da interface do Obsidian
+.obsidian/
+
+# Trava local de tarefas agendadas do Claude Code
+.claude/scheduled_tasks.lock
