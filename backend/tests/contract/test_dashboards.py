@@ -31,9 +31,9 @@ def make_user(prefix="user"):
     username = f"{prefix}_{uuid.uuid4().hex[:8]}"
     with TestClient(app) as admin:
         admin.post("/login", json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD})
-        admin.post("/users", json={"username": username, "password": "senha123"})
+        admin.post("/users", json={"username": username, "password": "senha-teste-123"})
     client = TestClient(app)
-    client.post("/login", json={"username": username, "password": "senha123"})
+    client.post("/login", json={"username": username, "password": "senha-teste-123"})
     return client
 
 

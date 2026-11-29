@@ -42,10 +42,10 @@ def test_anonimo_nao_ve_metricas(client):
 
 def test_nao_admin_nao_ve_metricas(admin_client):
     username = f"user_{uuid.uuid4().hex[:8]}"
-    admin_client.post("/users", json={"username": username, "password": "senha123"})
+    admin_client.post("/users", json={"username": username, "password": "senha-teste-123"})
 
     non_admin_client = TestClient(app)
-    non_admin_client.post("/login", json={"username": username, "password": "senha123"})
+    non_admin_client.post("/login", json={"username": username, "password": "senha-teste-123"})
 
     response = non_admin_client.get("/metrics/system")
     assert response.status_code == 403

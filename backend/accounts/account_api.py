@@ -140,7 +140,7 @@ def confirm_email_change(request, data: CodeIn):
 
 @router.post("/me/email/remove", auth=session_auth, response={204: None}, summary="Remove o e-mail (desativa a verificação em duas etapas)")
 def remove_own_email(request, data: PasswordIn):
-    account.remove_own_email(request.auth, data.current_password)
+    account.remove_own_email(request, data.current_password)
     return Status(204, None)
 
 

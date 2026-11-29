@@ -23,3 +23,7 @@ Mapa: [[INDEX_OBSIDIAN]] · Estado: [[STATUS]]
 - 2026-11-02: sessão no banco, 8 h no máximo e 15 min de inatividade; CSRF ligado. [[migracao_django]]
 - 2026-11-02: login em dois passos por e-mail; falha no envio bloqueia o login. [[escopo_e_roteiro]] (desativação pela conta adicionada depois: ver `git log`)
 - MVP restrito à rede local; sem exposição pública. [[CLAUDE]]
+- 2026-11-29: toda conferência de senha reserva a tentativa antes (limite não furável em paralelo). [[revisao_seguranca_2026-11-29]]
+- 2026-11-29: toda leitura de arquivo com Pandas divide as mesmas vagas. [[revisao_seguranca_2026-11-29]]
+- 2026-11-29: senhas comuns recusadas; desativar os dois passos encerra as outras sessões e avisa. [[revisao_seguranca_2026-11-29]]
+- 2026-11-29: MinIO de desenvolvimento na porta 19000 do host (a 9000 é usada por outro projeto). [[README]]

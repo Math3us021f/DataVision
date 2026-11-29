@@ -14,6 +14,7 @@ Comece aqui e em [[STATUS]]. Abra os demais só se a tarefa exigir.
 - [[etapa12_validacao_mvp]]: segurança, plano de deploy (rascunho) e pendências
 - [[inventario_ubuntu]]: roteiro do inventário somente leitura do servidor
 - [[testes_manuais]]: exemplos de `curl` por endpoint
+- [[revisao_seguranca_2026-11-29]]: seis correções de segurança e o que não foi revisado
 
 ## Em `.claude/` (o Obsidian não mostra pastas com ponto, por isso sem links)
 - `.claude/skills/`: skills `datavision-step`, `datavision-security`, `datavision-test`

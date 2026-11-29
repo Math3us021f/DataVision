@@ -130,10 +130,10 @@ def test_nao_admin_nao_acessa_explorador(admin_client):
     import uuid
 
     username = f"user_{uuid.uuid4().hex[:8]}"
-    admin_client.post("/users", json={"username": username, "password": "senha123"})
+    admin_client.post("/users", json={"username": username, "password": "senha-teste-123"})
 
     non_admin_client = TestClient(app)
-    non_admin_client.post("/login", json={"username": username, "password": "senha123"})
+    non_admin_client.post("/login", json={"username": username, "password": "senha-teste-123"})
 
     response = non_admin_client.get("/files")
     assert response.status_code == 403

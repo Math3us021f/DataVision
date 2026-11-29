@@ -12,7 +12,7 @@ SWEEP_EVERY_SECONDS = 10.0
 # mas é uma limitação conhecida se a aplicação escalar para múltiplas réplicas
 # (nesse caso, precisaria de um armazenamento compartilhado, ex: Redis).
 _failed_attempts: dict[tuple[str, str], list[float]] = {}
-_lock = threading.Lock()  # o gunicorn atende com várias threads
+_lock = threading.RLock()  # o gunicorn atende com várias threads
 _last_sweep = 0.0
 
 
@@ -47,6 +47,25 @@ def register_failed_attempt(key: tuple[str, str], ip: str | None = None) -> None
             _last_sweep = now
             for k in [k for k, times in _failed_attempts.items() if times[-1] <= now - LOCKOUT_SECONDS]:
                 del _failed_attempts[k]
+
+
+def reserve_attempt(key: tuple[str, str], ip: str | None = None) -> bool:
+    """Confere o limite e já conta a tentativa, num passo só: requisições simultâneas não passam juntas enquanto a
+    senha é verificada. False = bloqueado. Se a senha estiver certa, devolva a vaga com release_attempt."""
+    with _lock:
+        if is_locked_out(key, ip):
+            return False
+        register_failed_attempt(key, ip)
+        return True
+
+
+def release_attempt(key: tuple[str, str], ip: str | None = None) -> None:
+    with _lock:
+        for k in (key,) if ip is None else (key, _ip_key(ip)):
+            if _failed_attempts.get(k):
+                _failed_attempts[k].pop()
+                if not _failed_attempts[k]:
+                    del _failed_attempts[k]
 
 
 def reset_attempts(key: tuple[str, str]) -> None:

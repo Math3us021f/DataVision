@@ -9,6 +9,7 @@ from django.db.models.functions import Coalesce
 from ninja.errors import HttpError
 
 from accounts.models import EmailCode, LoginEvent, User
+from accounts.notifications import create_notification
 from accounts.passwords import validate_new_password
 from accounts.profile import avatar_color_of
 from accounts.services import clean_email, ensure_email_free
@@ -26,7 +27,7 @@ from accounts.verification import (
 from audit.models import AuditLog
 from audit.services import log_action
 from core.mailer import MailNotConfiguredError, MailSendError, send_email
-from core.rate_limit import is_locked_out, register_failed_attempt
+from core.rate_limit import release_attempt, reserve_attempt
 from datasets.models import Dashboard, Dataset
 
 logger = logging.getLogger("datavision")
@@ -69,13 +70,22 @@ def revoke_other_sessions(request) -> None:
     logger.info("Outras sessões encerradas pelo próprio usuário: user_id=%s", user.pk)
 
 
+def _require_current_password(user: User, current_password: str, action: str, what: str) -> None:
+    """Confere a senha atual, com limite de tentativas: uma sessão aberta não serve para adivinhá-la."""
+    limit_key = (action, user.username)
+    if not reserve_attempt(limit_key):
+        raise HttpError(429, "Muitas tentativas. Aguarde um minuto.")
+    if not check_password(current_password, user.password):
+        logger.warning("%s recusada (senha atual incorreta): user_id=%s", what, user.pk)
+        raise HttpError(400, "Senha atual incorreta.")
+    release_attempt(limit_key)
+
+
 def change_own_password(request, current_password: str, new_password: str) -> None:
     user = request.user
     # Exigir a senha atual impede que alguém com acesso a uma sessão aberta (ex.: computador destravado) troque a
     # senha e tome a conta.
-    if not check_password(current_password, user.password):
-        logger.warning("Troca de senha recusada (senha atual incorreta): user_id=%s", user.pk)
-        raise HttpError(400, "Senha atual incorreta.")
+    _require_current_password(user, current_password, "alterar-senha", "Troca de senha")
     if new_password == current_password:
         raise HttpError(400, "A nova senha precisa ser diferente da atual.")
     validate_new_password(new_password)
@@ -95,14 +105,7 @@ def change_own_password(request, current_password: str, new_password: str) -> No
 def request_email_change(user: User, new_email_raw: str, current_password: str) -> dict:
     """Passo 1: pede a troca. A senha atual é exigida (uma sessão aberta e esquecida não pode redirecionar os códigos de
     login para outro endereço) e o código vai para o endereço NOVO, para provar que ele é da pessoa."""
-    limit_key = ("alterar-email", user.username)
-    if is_locked_out(limit_key):
-        raise HttpError(429, "Muitas tentativas. Aguarde um minuto.")
-
-    if not check_password(current_password, user.password):
-        register_failed_attempt(limit_key)
-        logger.warning("Troca de e-mail recusada (senha incorreta): user_id=%s", user.pk)
-        raise HttpError(400, "Senha atual incorreta.")
+    _require_current_password(user, current_password, "alterar-email", "Troca de e-mail")
 
     new_email = clean_email(new_email_raw)
     if new_email == (user.email or "").lower():
@@ -149,22 +152,31 @@ def confirm_email_change(user: User, code: str) -> dict:
     return {"email_masked": mask_email(new_email)}
 
 
-def remove_own_email(user: User, current_password: str) -> None:
-    """Desativa a verificação em duas etapas: sem e-mail cadastrado, o login pede só a senha."""
-    limit_key = ("remover-email", user.username)
-    if is_locked_out(limit_key):
-        raise HttpError(429, "Muitas tentativas. Aguarde um minuto.")
-    if not check_password(current_password, user.password):
-        register_failed_attempt(limit_key)
-        logger.warning("Remoção de e-mail recusada (senha incorreta): user_id=%s", user.pk)
-        raise HttpError(400, "Senha atual incorreta.")
+def remove_own_email(request, current_password: str) -> None:
+    """Desativa a verificação em duas etapas: sem e-mail cadastrado, o login pede só a senha. Como isso enfraquece a
+    conta, as outras sessões caem e a pessoa é avisada (no sistema e no endereço removido)."""
+    user = request.user
+    _require_current_password(user, current_password, "remover-email", "Remoção de e-mail")
     if not user.email:
         raise HttpError(400, "Você não tem e-mail cadastrado.")
 
+    old_email = user.email
     with transaction.atomic():
-        before = mask_email(user.email)
         user.email = None
-        user.save(update_fields=["email"])
+        user.session_version += 1
+        user.save(update_fields=["email", "session_version"])
         user.email_codes.all().delete()  # códigos pendentes eram para o e-mail antigo
-        log_action(user, AuditLog.Action.REMOVE_OWN_EMAIL, target=user, details=before)
+        create_notification(user, "two_factor_disabled", "A verificação em duas etapas foi desativada. O login agora pede só a senha.")
+        log_action(user, AuditLog.Action.REMOVE_OWN_EMAIL, target=user, details=mask_email(old_email))
+    request.session["v"] = user.session_version  # esta sessão continua
     logger.info("E-mail removido pelo próprio usuário: user_id=%s", user.pk)
+
+    subject = "Verificação em duas etapas desativada no DataVision"
+    body = (
+        "A verificação em duas etapas da sua conta foi desativada e este e-mail foi removido.\n"
+        "Se não foi você, avise um administrador e troque a sua senha.\n"
+    )
+    try:
+        send_email(old_email, subject, body)
+    except (MailNotConfiguredError, MailSendError):
+        logger.warning("Aviso de remoção de e-mail não enviado: user_id=%s", user.pk)  # a remoção já vale

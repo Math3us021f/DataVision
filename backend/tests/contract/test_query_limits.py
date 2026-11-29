@@ -117,9 +117,9 @@ def logged_client():
     username = f"lim_{uuid.uuid4().hex[:8]}"
     with TestClient(app) as admin:
         admin.post("/login", json={"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD})
-        admin.post("/users", json={"username": username, "password": "senha123"})
+        admin.post("/users", json={"username": username, "password": "senha-teste-123"})
     with TestClient(app) as c:
-        c.post("/login", json={"username": username, "password": "senha123"})
+        c.post("/login", json={"username": username, "password": "senha-teste-123"})
         yield c
 
 

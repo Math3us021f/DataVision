@@ -16,6 +16,7 @@ from django.db.models import Exists, OuterRef, Sum
 from django.utils.http import content_disposition_header
 from ninja.errors import HttpError
 
+from analytics import runtime
 from analytics.runtime import dataframe_cache, load_dataframe_cached
 from core import storage
 from datasets.models import Dataset, DatasetColumn, DatasetColumnTopValue, DatasetProfile
@@ -145,9 +146,16 @@ def get_owned_dataset(dataset_id: int, user) -> Dataset:
     return dataset
 
 
+def _run_limited(task):
+    """Toda leitura do arquivo com o Pandas divide as mesmas vagas das consultas, para não esgotar a memória."""
+    try:
+        return runtime.run_limited(task)
+    except runtime.QueryBusyError as exc:
+        raise HttpError(503, "O servidor está ocupado com outras consultas. Tente de novo em instantes.") from exc
+
+
 def create_profile_for_dataset(dataset: Dataset, user) -> dict:
-    df = load_dataframe(dataset.object_key, dataset.format)
-    result = profile_dataframe(df)
+    result = _run_limited(lambda: profile_dataframe(load_dataframe(dataset.object_key, dataset.format)))
 
     with transaction.atomic():
         DatasetProfile.objects.filter(dataset=dataset).delete()
@@ -231,6 +239,10 @@ def _cell_to_str(value) -> str | None:
 
 
 def get_dataset_sample(dataset: Dataset) -> dict:
+    return _run_limited(lambda: _read_sample(dataset))
+
+
+def _read_sample(dataset: Dataset) -> dict:
     df = load_dataframe(dataset.object_key, dataset.format)
     sample = df.head(SAMPLE_ROWS)
     return {
@@ -284,6 +296,10 @@ def read_original(dataset: Dataset) -> tuple[bytes, str, str]:
 
 def get_dataset_rows(dataset: Dataset, offset: int, limit: int, sort_by: str | None, descending: bool) -> dict:
     """Uma página do arquivo inteiro, opcionalmente ordenada por uma coluna (a ordenação vale para todas as linhas)."""
+    return _run_limited(lambda: _read_rows(dataset, offset, limit, sort_by, descending))
+
+
+def _read_rows(dataset: Dataset, offset: int, limit: int, sort_by: str | None, descending: bool) -> dict:
     df = load_dataframe_cached(dataset.object_key, dataset.format)
     columns = [str(c) for c in df.columns]
     if sort_by is not None:

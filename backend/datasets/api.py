@@ -125,6 +125,7 @@ def download_dataset(request, dataset_id: int):
     content, content_type, disposition = services.read_original(services.get_owned_dataset(dataset_id, request.auth))
     response = HttpResponse(content, content_type=content_type)
     response["Content-Disposition"] = disposition
+    response["Cache-Control"] = "no-store"  # dado do usuário: sem cópia no cache do navegador
     return response
 
 

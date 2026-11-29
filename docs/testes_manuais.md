@@ -98,6 +98,7 @@ curl -s -i -b cookies.txt -X POST http://localhost:8000/users \
 
 - Esperado: `201`, com o usuário criado (sem a senha/hash na resposta).
 - Username repetido → `409`.
+- Senha comum (ex.: `12345678`) → `400` `{"detail":"Essa senha é muito comum. Escolha outra."}`.
 - Sem estar logado como admin → `403` (logado, mas não-admin) ou `401` (nem logado).
 
 ## Listar usuários (só admin)
@@ -157,6 +158,13 @@ curl -s -b cookies.txt "http://localhost:8000/datasets/ID_DO_DATASET/rows?sort_b
 
 > No Git Bash do Windows, evite acentos dentro do `-d '...'` do `curl`: o terminal pode mandar a codificação errada e a API responde "Cannot parse request body". No navegador isso não acontece.
 
+## Cabeçalho de cache do download
+
+```bash
+curl -s -D - -o /dev/null -b cookies.txt http://localhost:8000/datasets/1/download | grep -i cache-control
+# → Cache-Control: no-store        (dataset de outra pessoa: 404; sem login: 401)
+```
+
 ## Redefinir senha de outro usuário (só admin)
 
 ```bash
@@ -174,6 +182,8 @@ curl -s -i -b cookies.txt -c cookies.txt -X PUT http://localhost:8000/me/passwor
 ```
 
 - Esperado: `204` e um cookie novo (`-c cookies.txt` guarda). Senha atual errada → `400`. Outras sessões do mesmo usuário passam a receber `401`.
+- 5 erros na senha atual → a 6ª tentativa responde `429` `{"detail":"Muitas tentativas. Aguarde um minuto."}` (por 60 s).
+- Senha nova comum → `400` `{"detail":"Essa senha é muito comum. Escolha outra."}`.
 
 ## Ativar/desativar usuário (só admin)
 

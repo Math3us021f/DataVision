@@ -7,13 +7,18 @@ Mapa: [[INDEX_OBSIDIAN]] · Decisões: [[DECISIONS]]
 - Etapa 12 (validação do MVP e plano de deploy): **em andamento**.
 - Backend em Django, interface em React ([[migracao_django]]).
 
-## Validado (registrado nos documentos; não reexecutado nesta data)
-- Testes `pytest` e 100 testes Playwright após a migração.
+## Validado em 2026-11-29
+- 384 testes `pytest` e 105 Playwright passando.
+- `pip-audit` e `npm audit`: nenhuma vulnerabilidade conhecida.
+- Revisão de código parcial: 6 correções aplicadas ([[revisao_seguranca_2026-11-29]]).
+
+## Validado antes (registrado nos documentos)
+- Testes após a migração.
 - Ensaio de produção em pilha isolada.
 - Backup e restauração do PostgreSQL ensaiados em dev (antes da migração).
 - Inventário somente leitura do servidor ([[etapa12_validacao_mvp]]).
 
-## Depois desses registros (ver `git log`; validação não registrada aqui)
+## Depois desses registros (ver `git log`)
 - Datasets: favoritar, renomear/descrever, baixar original, ordenar/filtrar, pré-visualização paginada.
 - Conta: desativar verificação em duas etapas, aba Segurança reorganizada, tema violeta.
 - Ajustes de rate limit, analytics e Dockerfile.

@@ -29,7 +29,7 @@ from accounts.verification import (
     mask_email,
 )
 from core import views
-from core.rate_limit import is_locked_out, register_failed_attempt
+from core.rate_limit import release_attempt, reserve_attempt
 
 logger = logging.getLogger("datavision")
 router = Router(tags=["autenticação"])
@@ -75,7 +75,7 @@ def login(request, data: LoginIn):
     `POST /login/verify` (ainda sem sessão até lá)."""
     key = rate_limit_key(request, data.username)
     ip = key[0]
-    if is_locked_out(key, ip):
+    if not reserve_attempt(key, ip):  # já conta esta tentativa; a senha certa devolve a vaga
         logger.warning("Login bloqueado por excesso de tentativas: username=%r", data.username)
         raise HttpError(429, "Muitas tentativas de login. Aguarde um minuto e tente novamente.")
 
@@ -85,16 +85,16 @@ def login(request, data: LoginIn):
     if not _password_matches(user, data.password):
         if user is not None:
             record_login(user, False, request)
-        register_failed_attempt(key, ip)
         logger.warning("Login falhou para username=%r", data.username)
         raise invalid
 
     if not user.is_active:
         # Mesma mensagem genérica do caso de senha errada: não revelamos que a conta existe, mas está desativada.
         record_login(user, False, request)
-        register_failed_attempt(key, ip)
         logger.warning("Login negado (conta inativa) para username=%r", data.username)
         raise invalid
+
+    release_attempt(key, ip)
 
     if user.email:
         # Senha certa, mas ainda não há sessão: falta o código enviado ao e-mail da conta.
