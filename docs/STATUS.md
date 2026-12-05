@@ -29,8 +29,24 @@ Mapa: [[INDEX_OBSIDIAN]] · Roteiro: [[ROTEIRO]] · Decisões: [[DECISIONS]]
 - Drawer lateral de configuração por widget (`WidgetSettingsDrawer`).
 - Bugs corrigidos: clique no menu "..." não mais ativa drag; `LayoutItem` aceita campos extras do react-grid-layout; drawer não bloqueia interações fora dele; overflow horizontal no mobile corrigido.
 
+## M5 — Revisão de segurança completa (2026-12-05)
+
+Nenhum achado crítico ou alto. Cinco achados corrigidos:
+- MEDIO-1: requests.utils.quote → urllib.parse.quote em datasets/drive.py
+- MEDIO-2: save_uploaded_dataset valida comprimento do nome de arquivo
+- MEDIO-3: DriveImportIn.file_id com max_length e pattern; DriveImportIn.name com max_length
+- BAIXO-1: sort_by em get_rows com max_length=200
+- BAIXO-2: CreateUserIn e ResetPasswordIn com extra="forbid"
+- BAIXO-3: header Permissions-Policy adicionado ao middleware CSP
+
+Riscos aceitos (documentados em DECISIONS.md):
+- access_token em /drive/token-for-picker
+- rate limit de analytics por usuário
+
+Testes: 461 pytest (14 novos em test_m5_security.py)
+
 ## Próximo passo
-1. Iniciar a M5: revisão de segurança completa.
+MVP concluído.
 
 ## Pendências da M1
 - Limite sob criações simultâneas: protegido por trava no banco, sem teste automatizado.

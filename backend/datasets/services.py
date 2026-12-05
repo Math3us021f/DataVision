@@ -83,6 +83,12 @@ def save_uploaded_dataset(user, filename: str, size: int, read_content) -> dict:
     if extension not in ALLOWED_FORMATS:
         raise HttpError(403, "Formato de arquivo não permitido")
 
+    # Comprimento do nome: mesma regra de update_dataset para manter consistência.
+    if not filename or len(filename.strip()) == 0:
+        raise HttpError(400, "Nome de arquivo não pode ser vazio.")
+    if len(filename) > MAX_NAME_LENGTH:
+        raise HttpError(400, f"Nome de arquivo muito longo (máximo {MAX_NAME_LENGTH} caracteres).")
+
     if size > MAX_UPLOAD_BYTES:
         raise HttpError(413, "Arquivo grande demais")
 

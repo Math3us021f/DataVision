@@ -2,10 +2,11 @@
 
 import logging
 from datetime import datetime
+from typing import Annotated
 
 from django.http import HttpResponse
 from ninja import File, Router, Schema, Status, UploadedFile
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 
 from accounts.auth import SessionAuth
 from datasets import services
@@ -133,6 +134,6 @@ def download_dataset(request, dataset_id: int):
 
 
 @router.get("/datasets/{int:dataset_id}/rows", auth=session_auth, response=DatasetRowsOut, summary="Linhas do arquivo, paginadas e ordenáveis")
-def get_rows(request, dataset_id: int, offset: int = 0, limit: int = 50, sort_by: str | None = None, desc: bool = False):
+def get_rows(request, dataset_id: int, offset: int = 0, limit: int = 50, sort_by: Annotated[str, Field(max_length=200)] | None = None, desc: bool = False):
     dataset = services.get_readable_dataset(dataset_id, request.auth)
     return services.get_dataset_rows(dataset, offset, limit, sort_by, desc)

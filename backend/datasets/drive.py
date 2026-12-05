@@ -90,7 +90,7 @@ def build_auth_url(state: str) -> str:
         "prompt": "consent",        # garante que o refresh_token seja devolvido sempre
         "state": state,
     }
-    query = "&".join(f"{k}={requests.utils.quote(str(v))}" for k, v in params.items())
+    query = "&".join(f"{k}={quote(str(v))}" for k, v in params.items())
     return f"{GOOGLE_AUTH_URL}?{query}"
 
 

@@ -3,7 +3,7 @@
 from typing import Literal
 
 from ninja import Query, Router, Schema, Status
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from accounts import services
 from accounts.auth import AdminAuth, ManagerAuth
@@ -14,6 +14,8 @@ manager = ManagerAuth()
 
 
 class CreateUserIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+
     username: str
     password: str
     is_admin: bool = False
@@ -58,6 +60,8 @@ class UpdateActiveIn(Schema):
 
 
 class ResetPasswordIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+
     new_password: str
 
 

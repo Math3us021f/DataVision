@@ -2,6 +2,10 @@
 
 Mapa: [[INDEX_OBSIDIAN]] · Estado: [[STATUS]]
 
+## Segurança — M5 (2026-12-05)
+- Risco aceito: `/drive/token-for-picker` expõe access_token ao frontend. Exigido pela Google Picker API. Mitigado pela CSP (drive.readonly). Documentado como aceito para o MVP.
+- Risco aceito: rate limit das rotas de analytics é semáforo global. Sem limite por usuário. Suficiente para MVP single-process com usuários internos.
+
 ## Arquitetura
 - 2026-10-24: PostgreSQL no lugar de SQLite; usuários individuais, sem multi-tenant. [[escopo_e_roteiro]]
 - 2026-10-24: MinIO para arquivos originais; imagem Chainguard; dev separado da produção. [[escopo_e_roteiro]]

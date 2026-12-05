@@ -25,4 +25,8 @@ class ContentSecurityPolicyMiddleware:
         response = self.get_response(request)
         if not request.path.startswith(PATHS_WITHOUT_CSP) and "Content-Security-Policy" not in response:
             response["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        # Declara que a aplicação não usa câmera, microfone nem geolocalização,
+        # mesmo que o navegador ofereça acesso implícito à origem.
+        if "Permissions-Policy" not in response:
+            response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         return response

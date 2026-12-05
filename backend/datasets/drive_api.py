@@ -9,6 +9,7 @@ from django.conf import settings as django_settings
 from django.http import HttpResponseRedirect
 from django.utils import timezone
 from ninja import Router, Schema
+from pydantic import Field
 from ninja.errors import HttpError
 
 from accounts.auth import SessionAuth
@@ -42,8 +43,8 @@ class DriveTokenForPickerOut(Schema):
 
 
 class DriveImportIn(Schema):
-    file_id: str
-    name: str
+    file_id: str = Field(max_length=200, pattern=r"^[A-Za-z0-9_\-]+$")
+    name: str = Field(max_length=255)
     mime_type: str
 
 
