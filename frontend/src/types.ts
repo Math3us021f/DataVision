@@ -155,7 +155,16 @@ export interface WidgetSuggestion {
 export interface SavedDashboard {
   widgets: QuerySpec[];
   filters: FilterSpec[];
+  layout: LayoutItem[] | null;
   updated_at: string;
+}
+
+export interface LayoutItem {
+  i: string; // índice do widget como string ("0", "1", ...)
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 export interface Page<T> {

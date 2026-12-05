@@ -52,11 +52,23 @@ class QuerySpec(_Strict):
 MAX_DASHBOARD_WIDGETS = 12
 
 
+class LayoutItem(BaseModel):
+    """Posição e tamanho de um widget no grid (react-grid-layout)."""
+
+    model_config = ConfigDict(extra="ignore")  # react-grid-layout inclui "moved", "static" etc.
+    i: str = Field(max_length=20)  # índice do widget como string ("0", "1", ...)
+    x: int = Field(ge=0, le=12)
+    y: int = Field(ge=0)
+    w: int = Field(ge=1, le=12)
+    h: int = Field(ge=1, le=20)
+
+
 class DashboardSpec(_Strict):
     """O que é salvo: os gráficos (cada um uma QuerySpec) e os filtros globais da tela."""
 
     widgets: list[QuerySpec] = Field(max_length=MAX_DASHBOARD_WIDGETS)
     filters: list[FilterSpec] = Field(default_factory=list, max_length=10)
+    layout: list[LayoutItem] | None = Field(default=None, max_length=MAX_DASHBOARD_WIDGETS)
 
 
 class DashboardOut(DashboardSpec):

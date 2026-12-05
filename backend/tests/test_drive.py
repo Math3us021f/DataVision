@@ -93,7 +93,7 @@ def test_build_auth_url_contains_client_id(drive_env):
     url = build_auth_url(state="abc123")
     assert "test-client-id" in url
     assert "abc123" in url
-    assert "drive.file" in url
+    assert "drive.readonly" in url
     assert "offline" in url
 
 

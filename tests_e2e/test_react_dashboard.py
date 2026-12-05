@@ -70,7 +70,8 @@ def kpi(page):
 
 
 def open_settings(page, title):
-    widget(page, title).get_by_label(f"Personalizar: {title}").click()
+    widget(page, title).get_by_label(f"Opções: {title}").click()
+    page.get_by_role("menuitem", name="Configurar gráfico").click()
 
 
 def test_anonimo_e_redirecionado_para_o_login(page):
@@ -135,8 +136,8 @@ def test_personalizar_agregacao_tipo_e_coluna_respeitando_o_tipo_da_coluna(dash)
     expect(page.get_by_role("heading", name="Contagem de regiao", exact=True)).to_be_visible()
 
     open_settings(page, "Soma de valor por data (dia)")
-    page.locator("[data-widget]").filter(has=page.get_by_role("heading", name="Soma de valor por data (dia)")).get_by_role("radio", name="Barras").click()
-    expect(page.locator("[data-widget]").filter(has_text="por data").get_by_role("radio", name="Barras")).to_have_attribute("aria-checked", "true")
+    page.get_by_role("radio", name="Barras").click()
+    expect(page.get_by_role("radio", name="Barras")).to_have_attribute("aria-checked", "true")
 
 
 def test_agrupar_datas_por_mes_muda_os_pontos_do_grafico(dash):
@@ -155,7 +156,9 @@ def test_adicionar_e_remover_graficos_com_limite_de_12(dash):
     page.locator("#add-widget").click()
     expect(page.locator("[data-widget]")).to_have_count(5)
 
-    page.get_by_label("Remover: Soma de valor por produto").click()
+    # abre menu e remove pelo menu de opções
+    widget(page, "Soma de valor por produto").get_by_label("Opções: Soma de valor por produto").click()
+    page.get_by_role("menuitem", name="Remover").click()
     expect(page.locator("[data-widget]")).to_have_count(4)
 
     for _ in range(8):
@@ -170,6 +173,7 @@ def test_salvar_recarregar_mantem_personalizacao_e_restaurar_descarta(dash):
     page = dash
     open_settings(page, "Soma de valor")
     page.get_by_label("Agregação").select_option("mean")
+    page.get_by_label("Fechar painel").click()  # fecha drawer antes de interagir fora
     page.locator("#add-filter").click()
     filtro = page.locator("[data-filter]")
     filtro.get_by_label("Coluna do filtro").select_option("valor")
@@ -235,6 +239,7 @@ def test_nome_de_coluna_e_categoria_maliciosos_viram_texto(ctx):
     expect(page.get_by_role("heading", name=f"Soma de {XSS}", exact=True)).to_be_visible()  # título como texto
     open_settings(page, f"Soma de {XSS}")
     expect(page.get_by_label("Métrica (coluna)")).to_contain_text(XSS)  # nas opções do seletor também
+    page.get_by_label("Fechar painel").click()  # fecha drawer antes de interagir fora
     page.locator("#add-filter").click()
     page.wait_for_timeout(600)
 

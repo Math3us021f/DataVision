@@ -4,7 +4,7 @@ Mapa: [[INDEX_OBSIDIAN]] · Roteiro: [[ROTEIRO]] · Decisões: [[DECISIONS]]
 
 ## Onde estamos
 - Base pronta: antigas etapas 0 a 11. A etapa 12 (deploy no servidor Ubuntu) foi encerrada **sem deploy**.
-- MVP replanejado (caminho A, Google Drive): seções **M0**, **M1**, **M2** e **M3** concluídas; próxima **M4, exportação**.
+- MVP replanejado (caminho A, Google Drive): seções **M0**, **M1**, **M2**, **M3** e **M4** concluídas; próxima **M5, revisão de segurança**.
 - Backend em Django, interface em React.
 
 ## Validado em 2026-11-29 (M1)
@@ -21,8 +21,16 @@ Mapa: [[INDEX_OBSIDIAN]] · Roteiro: [[ROTEIRO]] · Decisões: [[DECISIONS]]
 - Google Drive: autorização OAuth, callback, importação de CSV/xlsx/Sheets, desconexão.
 - Tokens cifrados com Fernet no banco; nenhum valor em texto puro.
 
+## Validado em 2026-12-05 (M4)
+- 447 testes `pytest` passando.
+- 13 testes Playwright (e2e) passando (eram 7 falhas antes das correções).
+- Exportação PDF/PNG (html2canvas + jsPDF, fundo correto no dark mode) e CSV (endpoint existente).
+- Drag e resize de widgets com react-grid-layout; layout salvo/restaurado no banco.
+- Drawer lateral de configuração por widget (`WidgetSettingsDrawer`).
+- Bugs corrigidos: clique no menu "..." não mais ativa drag; `LayoutItem` aceita campos extras do react-grid-layout; drawer não bloqueia interações fora dele; overflow horizontal no mobile corrigido.
+
 ## Próximo passo
-1. Iniciar a M4: exportação em PDF, PNG e CSV.
+1. Iniciar a M5: revisão de segurança completa.
 
 ## Pendências da M1
 - Limite sob criações simultâneas: protegido por trava no banco, sem teste automatizado.
