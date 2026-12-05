@@ -116,6 +116,16 @@ REACT_INDEX = Path(os.environ.get("REACT_INDEX", BASE_DIR / "static_src" / "app"
 WHITENOISE_USE_FINDERS = DEBUG  # em produção só serve o que o collectstatic coletou
 WHITENOISE_AUTOREFRESH = DEBUG
 
+# ---------- Google Drive OAuth ----------
+
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+# Chave Fernet para cifrar os tokens OAuth no banco (32 bytes em base64-url).
+# Gerar com: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+DRIVE_TOKEN_ENCRYPTION_KEY = os.environ.get("DRIVE_TOKEN_ENCRYPTION_KEY", "")
+# URL base da aplicação, usada para montar o redirect_uri do OAuth.
+APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://localhost:8000")
+
 # ---------- internacionalização ----------
 
 LANGUAGE_CODE = "pt-br"

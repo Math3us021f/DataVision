@@ -145,6 +145,9 @@ def fake_minio(monkeypatch):
         def remove_object(self, bucket, key):
             removed.append((bucket, key))
 
+        def put_object(self, bucket, key, data, length):
+            pass  # import simulado: não grava nada de verdade
+
     monkeypatch.setenv("MINIO_BUCKET", "bucket-de-teste")
     monkeypatch.setattr("core.storage.get_minio_client", lambda: FakeMinio())
     return removed

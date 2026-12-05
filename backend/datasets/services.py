@@ -7,7 +7,6 @@ estas funções para o resto.
 import io
 import logging
 import os
-import uuid
 import zipfile
 from datetime import timedelta
 
@@ -24,6 +23,7 @@ from analytics.runtime import dataframe_cache, load_dataframe_cached
 from audit.models import AuditLog
 from audit.services import log_action
 from core import storage
+from datasets import connectors
 from datasets.models import Dataset, DatasetColumn, DatasetColumnTopValue, DatasetProfile
 from datasets.profiling import load_dataframe, profile_dataframe
 
@@ -96,10 +96,8 @@ def save_uploaded_dataset(user, filename: str, size: int, read_content) -> dict:
     if not ALLOWED_FORMATS[extension](content):
         raise HttpError(400, "O conteúdo do arquivo não corresponde ao formato declarado pela extensão")
 
-    # Nome de armazenamento gerado pelo servidor — nunca usamos o nome original do arquivo como caminho no MinIO,
-    # para não depender de entrada do usuário na hora de montar o object_key.
-    object_key = f"{uuid.uuid4().hex}{extension}"
-    storage.get_minio_client().put_object(os.environ["MINIO_BUCKET"], object_key, io.BytesIO(content), length=len(content))
+    # Nome de armazenamento gerado pelo servidor — ver connectors.store().
+    object_key = connectors.store(content, extension)
 
     try:
         dataset = Dataset.objects.create(owner=user, original_name=filename, object_key=object_key, format=extension, size_bytes=len(content))
@@ -321,12 +319,7 @@ def update_dataset(dataset: Dataset, name: str | None, description: str | None, 
 
 def read_original(dataset: Dataset) -> tuple[bytes, str, str]:
     """(conteúdo, tipo, cabeçalho Content-Disposition) do arquivo original. Cabe na memória: o upload é limitado a 10 MB."""
-    response = storage.get_minio_client().get_object(os.environ["MINIO_BUCKET"], dataset.object_key)
-    try:
-        content = response.read()
-    finally:
-        response.close()
-        response.release_conn()
+    content, _version = connectors.fetch(dataset.object_key)
     name = dataset.original_name
     filename = name if name.lower().endswith(dataset.format) else name + dataset.format
     return content, CONTENT_TYPES[dataset.format], content_disposition_header(True, filename)

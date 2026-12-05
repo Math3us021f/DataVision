@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DataPreview } from "@/components/datasets/DataPreview";
+import { DriveImportButton } from "@/components/datasets/DriveImportButton";
 import { EditDatasetDialog } from "@/components/datasets/EditDatasetDialog";
 import { DatasetTable } from "@/components/datasets/DatasetTable";
 import { ProfileDrawer } from "@/components/datasets/ProfileDrawer";
@@ -65,9 +66,12 @@ export default function Datasets({ me }: { me: Me }) {
 
   return (
     <main className="flex flex-col gap-4 p-4 md:p-6 lg:px-7">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Datasets</h1>
-        <p className="mt-0.5 text-sm text-muted">Envie arquivos CSV ou Excel (até 10 MB) para perfilar e montar dashboards.</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Datasets</h1>
+          <p className="mt-0.5 text-sm text-muted">Envie arquivos CSV ou Excel (até 10 MB) para perfilar e montar dashboards.</p>
+        </div>
+        {!organizationId && <DriveImportButton onImported={refresh} />}
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -85,6 +89,8 @@ export default function Datasets({ me }: { me: Me }) {
         <Stat id="summary-storage" label="Espaço usado" icon={Database} loading={loading} value={mine?.storage_bytes ?? null} format={(n) => formatBytes(n)} />
       </div>
 
+      {!organizationId && <UploadZone onUploaded={refresh} />}
+
       {me.is_admin && (
         <Field label="Empresa (suporte, somente leitura)" htmlFor="org-filter" className="w-72">
           <Select id="org-filter" value={organizationId} onChange={(e) => setOrganizationId(e.target.value)}>
@@ -95,8 +101,6 @@ export default function Datasets({ me }: { me: Me }) {
           </Select>
         </Field>
       )}
-
-      {!organizationId && <UploadZone onUploaded={refresh} />}
 
       {list.error && !list.data ? (
         <div role="alert" className="rounded-card border border-danger/40 bg-danger/10 p-6 text-center text-sm">

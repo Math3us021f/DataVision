@@ -29,6 +29,9 @@ Mapa: [[INDEX_OBSIDIAN]] · Estado: [[STATUS]]
 - Só o admin da plataforma muda a organização/papel de uma conta; quem tem datasets não muda de empresa. [[ROTEIRO]]
 - Admin da plataforma lê dados de qualquer empresa, sem alterar, com auditoria por dataset e hora. [[ROTEIRO]]
 
+## Conectores (M2, 2026-12-02)
+- `datasets/connectors.py` é o único ponto de acesso ao MinIO: `store()` grava, `fetch()` lê. Nenhum outro módulo importa `storage.get_minio_client()` diretamente. [[ROTEIRO]]
+
 ## Segurança
 - Autorização no backend; sem cadastro público. [[CLAUDE]]
 - 2026-10-24: aplicação usa usuário de banco com privilégios limitados. [[escopo_e_roteiro]]

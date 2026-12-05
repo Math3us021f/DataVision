@@ -61,3 +61,19 @@ class Dashboard(models.Model):
     spec = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class DriveToken(models.Model):
+    """Tokens OAuth do Google Drive de um usuário, cifrados com Fernet antes de ir para o banco.
+
+    Um registro por usuário (OneToOne). Quando o usuário desconecta, o registro é apagado.
+    Os campos *_enc guardam os bytes do token já cifrado — nunca o valor em texto puro.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="drive_token")
+    access_token_enc = models.BinaryField()
+    refresh_token_enc = models.BinaryField()
+    # Quando o access_token expira (normalmente 1 h após a autorização).
+    expires_at = models.DateTimeField()
+    # Escopo que o usuário autorizou; guardado para detectar se precisamos pedir nova autorização.
+    scope = models.TextField(default="")

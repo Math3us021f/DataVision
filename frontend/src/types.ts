@@ -211,6 +211,10 @@ export interface FileEntry {
   size_bytes: number | null;
 }
 
+export interface DriveConnection {
+  connected: boolean;
+}
+
 export interface NotificationItem {
   id: number;
   kind: string;

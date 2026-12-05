@@ -1,4 +1,5 @@
 from django.urls import path, re_path
+from django.views.generic import RedirectView
 
 from config.api import api
 from core import views
@@ -6,6 +7,7 @@ from core import views
 # A tela de entrada (GET /login) é registrada na própria API (accounts/api.py), junto do POST /login: uma mesma
 # URL do Django não distingue o método HTTP, então os dois precisam morar no mesmo lugar.
 urlpatterns = [
+    path("favicon.ico", RedirectView.as_view(url="/static/app/favicon.svg", permanent=True)),
     path("", views.home_redirect),
     path("app", views.app_shell),
     re_path(r"^app/(?P<path>.*)$", views.app_shell),

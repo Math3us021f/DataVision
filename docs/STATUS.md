@@ -1,22 +1,34 @@
-# Status (atualizado em 2026-11-29)
+# Status (atualizado em 2026-12-05)
 
 Mapa: [[INDEX_OBSIDIAN]] · Roteiro: [[ROTEIRO]] · Decisões: [[DECISIONS]]
 
 ## Onde estamos
 - Base pronta: antigas etapas 0 a 11. A etapa 12 (deploy no servidor Ubuntu) foi encerrada **sem deploy**.
-- MVP replanejado (caminho A, Google Drive): seções **M0** e **M1** (organizações) feitas; próxima **M2, peça de conector**.
+- MVP replanejado (caminho A, Google Drive): seções **M0**, **M1**, **M2** e **M3** concluídas; próxima **M4, exportação**.
 - Backend em Django, interface em React.
 
-## Validado em 2026-11-29
-- Após a M1: 425 testes `pytest` e 107 Playwright (105 na suíte completa e 2 novos à parte).
+## Validado em 2026-11-29 (M1)
+- 425 testes `pytest` e 107 Playwright (105 na suíte completa e 2 novos à parte).
 - `pip-audit` e `npm audit`: nenhuma vulnerabilidade conhecida.
 - Revisão de código parcial: 6 correções aplicadas ([[revisao_seguranca_2026-11-29]]).
 
+## Validado em 2026-12-02 (M2)
+- 429 testes `pytest` passando dentro do container após as mudanças da M2.
+- Nenhuma alteração de comportamento externo: API, testes e fluxo de upload idênticos.
+
+## Validado em 2026-12-05 (M3)
+- 447 testes `pytest` passando (18 novos de Drive).
+- Google Drive: autorização OAuth, callback, importação de CSV/xlsx/Sheets, desconexão.
+- Tokens cifrados com Fernet no banco; nenhum valor em texto puro.
+
 ## Próximo passo
-1. Planejar a M2 ([[2026-11-29-conectores-de-dados-design]], seção 2).
+1. Iniciar a M4: exportação em PDF, PNG e CSV.
 
 ## Pendências da M1
 - Limite sob criações simultâneas: protegido por trava no banco, sem teste automatizado.
 - O banco de desenvolvimento acumula contas e organizações criadas pelos testes de interface.
+
+## Pendências da M3
+- Google Picker: implementado no frontend (DriveImportButton.tsx). Aguarda teste manual com conta Google real.
 
 **Nenhum plano de deploy está aprovado.** Nuvem fica para depois do MVP.

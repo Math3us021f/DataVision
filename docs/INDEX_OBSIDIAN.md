@@ -19,7 +19,8 @@ Comece aqui e em [[STATUS]]. Abra os demais só se a tarefa exigir.
 - [[escopo_e_roteiro]]: etapas 0 a 12 em detalhe (grande; busque o trecho)
 - [[migracao_django]]: decisões e aprendizados da migração do backend
 - [[etapa12_validacao_mvp]]: validação e plano de deploy no Ubuntu (não executado)
-- [[inventario_ubuntu]]: roteiro do inventário do servidor
+- [[arquivo/inventario_ubuntu|inventario_ubuntu]]: roteiro do inventário do servidor
+- [[arquivo/sessao_2026-12-05|sessao_2026-12-05]]: registro da M2, M3 e Picker
 
 ## Fora do Obsidian
 - `.claude/skills/`: `datavision-step`, `datavision-security`, `datavision-test`
