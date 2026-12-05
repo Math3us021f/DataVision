@@ -34,5 +34,5 @@ backend/logs/
 # Configurações locais da interface do Obsidian
 .obsidian/
 
-# Trava local de tarefas agendadas do Claude Code
-.claude/scheduled_tasks.lock
+# Arquivos internos do Claude Code (workflow da ferramenta, não são código do projeto)
+.claude/
