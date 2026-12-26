@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataVision: sua planilha vira um painel claro</title>
+<meta name="description" content="Você envia sua planilha em Excel ou CSV. Montamos o painel com indicadores e gráficos e entregamos pronto para acompanhar e exportar.">
+<meta property="og:title" content="DataVision: sua planilha vira um painel claro">
+<meta property="og:description" content="Painéis e relatórios a partir da planilha que você já usa.">
+<meta property="og:type" content="website">
+<style>
+  :root { --bg:#f8fafc; --surface:#fff; --border:#e2e8f0; --text:#0f172a; --muted:#475569; --primary:#4f46e5; --hover:#4338ca; --soft:#eef2ff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  body { font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); overflow-wrap:anywhere; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  nav { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:64px; }
+  .brand { white-space:nowrap; font-weight:700; font-size:19px; color:var(--primary); }
+  h1 { font-size:clamp(28px,4.5vw,44px); line-height:1.15; margin-bottom:16px; }
+  h2 { font-size:clamp(22px,3vw,28px); line-height:1.25; margin-bottom:16px; }
+  h3 { font-size:18px; font-weight:600; margin-bottom:6px; }
+  p, li { color:var(--muted); }
+  section { padding:56px 0; border-top:1px solid var(--border); }
+  .hero { display:grid; gap:32px; grid-template-columns:1.1fr .9fr; align-items:center; padding:40px 0 56px; }
+  .hero p { font-size:17px; }
+  .btn { display:inline-block; text-align:center; text-decoration:none; border-radius:10px; font:600 16px/1.4 inherit; font-family:inherit; padding:12px 20px; border:1px solid var(--primary); background:var(--primary); color:#fff; cursor:pointer; }
+  .btn:hover { background:var(--hover); }
+  .btn.sec { background:var(--surface); border-color:var(--border); color:var(--text); }
+  .btn.sec:hover { background:var(--soft); border-color:var(--primary); }
+  .btn.small { padding:8px 12px; font-size:14px; }
+  :focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
+  .btn:not(.sec):focus-visible { outline-color:var(--text); }
+  .aux { font-size:14px; margin-top:10px; }
+  .grid { display:grid; gap:20px; grid-template-columns:repeat(2,1fr); }
+  .grid.three { grid-template-columns:repeat(3,1fr); }
+  .grid.four { grid-template-columns:repeat(4,1fr); }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; }
+  figure img { display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:12px; box-shadow:0 8px 24px rgb(15 23 42 / .08); }
+  figcaption { font-size:13px; color:var(--muted); margin-top:8px; }
+  .wide { max-width:720px; margin:32px auto 0; }
+  .card figure { margin:14px 0; }
+  .card figure img { aspect-ratio:16/10; object-fit:cover; box-shadow:none; }
+  .seg { display:flex; flex-direction:column; }
+  .seg .btn { margin-top:auto; }
+  .note { margin-top:20px; }
+  .soft { background:var(--soft); border:1px solid var(--border); border-radius:16px; padding:32px; }
+  .soft ul { padding-left:22px; margin:12px 0; }
+  details { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-top:12px; }
+  summary { font-weight:600; cursor:pointer; }
+  details p { margin-top:8px; }
+  .contact { text-align:center; }
+  .contact .actions { display:flex; gap:12px; justify-content:center; margin:24px 0 12px; }
+  footer { border-top:1px solid var(--border); padding:28px 0 40px; font-size:14px; color:var(--muted); }
+  dialog { width:min(1040px,94vw); max-height:90vh; margin:auto; border:0; border-radius:14px; padding:0; overflow-y:auto; }
+  dialog::backdrop { background:rgb(15 23 42 / .7); }
+  dialog header { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px; background:var(--surface); border-bottom:1px solid var(--border); }
+  dialog img { display:block; width:100%; height:auto; }
+  .abas, .filtros { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-top:16px; }
+  .abas [aria-pressed=true] { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .filtros label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); }
+  .filtros select { font:inherit; font-size:15px; padding:6px 8px; min-width:140px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); }
+  .kpis { display:grid; gap:16px; grid-template-columns:repeat(3,1fr); margin:20px 0; }
+  .kpi strong { font-size:clamp(20px,3vw,30px); color:var(--primary); font-variant-numeric:tabular-nums; }
+  .linha { display:grid; grid-template-columns:96px 1fr 104px; gap:8px; align-items:center; width:100%; padding:5px 6px; border:1px solid transparent; border-radius:8px; background:none; font:inherit; font-size:14px; color:var(--text); text-align:left; cursor:pointer; }
+  .linha:hover, .linha[aria-pressed=true] { background:var(--soft); }
+  .linha[aria-pressed=true] { border-color:var(--primary); }
+  .linha b { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .trilho i { display:block; height:14px; border-radius:5px; background:var(--primary); }
+  @media (max-width:900px) { .grid.four { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:767px) {
+    .hero, .grid, .grid.three, .grid.four, .kpis { grid-template-columns:1fr; }
+    section { padding:40px 0; }
+    .soft { padding:24px; }
+    .contact .actions { flex-direction:column; }
+    nav .btn { padding:8px 10px; font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav aria-label="Principal">
+  <span class="brand">DataVision</span>
+  <a class="btn small" href="#contato">Conversar sobre minha planilha</a>
+</nav>
+
+<main>
+<div class="hero">
+  <div>
+    <h1>Sua planilha vira um painel claro, sem você montar nada.</h1>
+    <p>Você envia sua planilha em Excel (.xlsx) ou CSV. Nós montamos o painel com indicadores e gráficos, ajustamos ao seu negócio e entregamos pronto para acompanhar e exportar em PDF, PNG ou CSV.</p>
+    <p style="margin-top:24px"><a class="btn" href="#contato">Pedir conversa de 20 minutos</a> <a class="btn sec" href="#teste">Testar um exemplo</a></p>
+    <p class="aux">Sem custo e sem compromisso. Atendimento direto por WhatsApp.</p>
+  </div>
+  <figure>
+    <img src="prints/tela-comercio.png" width="2160" height="1350" alt="Painel de vendas com total em reais, quantidade e gráfico de vendas por mês">
+    <figcaption>Exemplo com dados fictícios</figcaption>
+  </figure>
+</div>
+
+<section id="teste" aria-labelledby="teste-titulo">
+  <h2 id="teste-titulo">Teste com um exemplo</h2>
+  <p>Escolha um ramo e clique nas barras ou nos filtros. Os números se recalculam na hora. É uma demonstração simplificada, com dados fictícios: nada do que você faz aqui é enviado ou guardado.</p>
+  <div id="demo-app"><noscript><p>A demonstração precisa de JavaScript.</p></noscript></div>
+</section>
+
+<section aria-labelledby="faz">
+  <h2 id="faz">O que fazemos com a sua planilha</h2>
+  <div class="grid">
+    <div class="card"><h3>Leitura de Excel e CSV</h3><p>Aceitamos arquivos .xlsx e .csv de até 10 MB, no formato em que você já trabalha hoje.</p></div>
+    <div class="card"><h3>Painel sugerido e ajustado</h3><p>Geramos indicadores e gráficos a partir das suas colunas e ajustamos os filtros para o que você precisa acompanhar.</p></div>
+    <div class="card"><h3>Assistente de perguntas</h3><p>Um assistente integrado ao painel responde perguntas objetivas sobre os números carregados.</p></div>
+    <div class="card"><h3>Exportação pronta</h3><p>Exporte gráficos e relatórios em PDF, PNG ou CSV para compartilhar com sócios ou levar para reuniões.</p></div>
+  </div>
+  <figure class="wide">
+    <img src="prints/assistente.png" width="2160" height="1350" loading="lazy" alt="Assistente respondendo qual foi o maior valor de vendas e em que mês">
+    <figcaption>Exemplo com dados fictícios: assistente respondendo uma pergunta sobre o painel.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="quem">
+  <h2 id="quem">Feito para quem acompanha o negócio por planilha</h2>
+  <p>Veja exemplos de painéis montados para três tipos de operação:</p>
+  <div class="grid three" style="margin-top:20px">
+    <div class="card seg">
+      <h3>Comércios e distribuidoras</h3>
+      <p>Acompanhe o que mais vende, o desempenho por canal e a comparação entre meses.</p>
+      <figure><img src="prints/tela-comercio.png" width="2160" height="1350" loading="lazy" alt="Recorte do painel de um comércio"><figcaption>Exemplo com dados fictícios</figcaption></figure>
+      <button class="btn sec" type="button" data-open="d-comercio">Ver painel completo</button>
+    </div>
+    <div class="card seg">
+      <h3>Clínicas e consultórios</h3>
+      <p>Visualize volume de atendimentos e faturamento por serviço, forma de pagamento ou período.</p>
+      <figure><img src="prints/tela-clinica.png" width="2160" height="1350" loading="lazy" alt="Recorte do painel de uma clínica"><figcaption>Exemplo com dados fictícios</figcaption></figure>
+      <button class="btn sec" type="button" data-open="d-clinica">Ver painel completo</button>
+    </div>
+    <div class="card seg">
+      <h3>Oficinas e prestadores de serviço</h3>
+      <p>Acompanhe ordens de serviço, valores e os serviços com maior retorno.</p>
+      <figure><img src="prints/tela-oficina.png" width="2160" height="1350" loading="lazy" alt="Recorte do painel de uma oficina"><figcaption>Exemplo com dados fictícios</figcaption></figure>
+      <button class="btn sec" type="button" data-open="d-oficina">Ver painel completo</button>
+    </div>
+  </div>
+  <p class="note">Seu ramo é outro? Se você usa planilha toda semana para decidir, vale conversar.</p>
+</section>
+
+<section aria-labelledby="medida">
+  <div class="soft">
+    <h2 id="medida">Seu problema não é um painel? Fazemos sob medida</h2>
+    <p>Nem sempre a melhor saída é um painel. Se a sua rotina trava em outro ponto, também atuamos sob medida:</p>
+    <ul>
+      <li>Automatizar planilhas que hoje são preenchidas ou conferidas manualmente.</li>
+      <li>Preparar relatórios periódicos (semanais ou mensais) prontos para envio.</li>
+      <li>Criar um site simples e direto para apresentar o seu negócio.</li>
+    </ul>
+    <p>Primeiro entendemos o seu problema na conversa. Só depois dizemos se dá para resolver, em quanto tempo e por qual valor.</p>
+  </div>
+</section>
+
+<section aria-labelledby="piloto">
+  <h2 id="piloto">Como funciona o piloto</h2>
+  <div class="grid four">
+    <div class="card"><h3>1. Conversa de 20 minutos</h3><p>Você mostra a planilha que já usa e conta o que precisa acompanhar.</p></div>
+    <div class="card"><h3>2. Proposta de uma página</h3><p>Enviamos por escrito o escopo exato, o prazo e o valor do piloto.</p></div>
+    <div class="card"><h3>3. Entrega em até 7 dias úteis</h3><p>Após recebermos os dados, entregamos o primeiro painel e relatórios, com 1 rodada de ajustes incluída.</p></div>
+    <div class="card"><h3>4. Garantia do piloto</h3><p>Se você não enxergar valor visível na entrega, devolvemos o valor do piloto.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="dados">
+  <h2 id="dados">Cuidado com os seus dados</h2>
+  <p>Sua planilha é usada exclusivamente para montar a sua entrega. Antes de receber qualquer arquivo, combinamos por escrito quem tem acesso, por quanto tempo os dados ficam guardados e a exclusão quando você pedir.</p>
+</section>
+
+<section aria-labelledby="faq">
+  <h2 id="faq">Perguntas frequentes</h2>
+  <details><summary>Preciso instalar algum programa ou criar conta?</summary><p>Não. Hoje o atendimento funciona como serviço: você envia a planilha e recebe o painel e os relatórios prontos em PDF, PNG ou CSV.</p></details>
+  <details><summary>Quais formatos e tamanhos de planilha são aceitos?</summary><p>Arquivos Excel (.xlsx) e CSV de até 10 MB.</p></details>
+  <details><summary>Quanto custa?</summary><p>O valor depende do que você precisa acompanhar. Depois da conversa de 20 minutos, enviamos uma proposta de uma página com prazo e valor fechados.</p></details>
+  <details><summary>E se eu precisar de automação ou relatório mensal em vez de painel?</summary><p>Avaliamos na mesma conversa. Se fizer sentido, montamos uma proposta sob medida para automatizar a planilha ou gerar o relatório periódico.</p></details>
+</section>
+
+<section class="contact" id="contato" aria-labelledby="fale">
+  <h2 id="fale">Vamos conversar 20 minutos sobre a sua planilha</h2>
+  <p>Me diga qual planilha você abre toda semana e o que gostaria de enxergar mais rápido. A conversa inicial não tem custo nem compromisso.</p>
+  <div class="actions">
+    <a class="btn" href="https://wa.me/5511971608644?text=Ol%C3%A1%2C%20vi%20a%20p%C3%A1gina%20do%20DataVision%20e%20quero%20conversar%20sobre%20minha%20planilha.">Chamar no WhatsApp</a>
+  </div>
+  <p class="aux">WhatsApp: (11) 97160-8644</p>
+</section>
+</main>
+
+<footer>DataVision</footer>
+</div>
+
+<dialog id="d-comercio" aria-label="Painel completo de comércio">
+  <header><span>Exemplo com dados fictícios</span><form method="dialog"><button class="btn sec small">Fechar</button></form></header>
+  <img src="prints/dashboard-comercio.png" width="2076" height="2328" loading="lazy" alt="Painel completo de vendas: totais, vendas por mês, produto, categoria e canal">
+</dialog>
+<dialog id="d-clinica" aria-label="Painel completo de clínica">
+  <header><span>Exemplo com dados fictícios</span><form method="dialog"><button class="btn sec small">Fechar</button></form></header>
+  <img src="prints/dashboard-clinica.png" width="2076" height="1752" loading="lazy" alt="Painel completo de atendimentos: total, evolução por mês, serviço, pagamento e situação">
+</dialog>
+<dialog id="d-oficina" aria-label="Painel completo de oficina">
+  <header><span>Exemplo com dados fictícios</span><form method="dialog"><button class="btn sec small">Fechar</button></form></header>
+  <img src="prints/dashboard-oficina.png" width="2076" height="1752" loading="lazy" alt="Painel completo de ordens de serviço: total, evolução por mês, serviço, equipe e situação">
+</dialog>
+
+<script src="dados.js"></script>
+<script src="demo.js"></script>
+<script>
+  for (const b of document.querySelectorAll("[data-open]"))
+    b.onclick = () => document.getElementById(b.dataset.open).showModal();
+  for (const d of document.querySelectorAll("dialog"))
+    d.onclick = (e) => { if (e.target === d) d.close(); }; // clique no fundo fecha; Esc é nativo
+</script>
+</body>
+</html>
